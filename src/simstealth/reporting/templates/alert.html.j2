@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Stealth Alert</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f0f2f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f0f2f5;">
+<tr><td align="center" style="padding:24px 16px;">
+<table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;">
+
+  {# Alert header #}
+  <tr>
+    <td style="background-color:#7f1d1d;border-radius:8px 8px 0 0;padding:24px 28px;">
+      <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;color:#fca5a5;letter-spacing:2px;text-transform:uppercase;">&#9889; Immediate Alert</p>
+      <h1 style="margin:0;font-size:20px;font-weight:700;color:#fff;">{{ alert.startup.candidate.name }}</h1>
+      <p style="margin:6px 0 0 0;font-size:13px;color:#fecaca;">{{ alert.reason }}</p>
+    </td>
+  </tr>
+
+  {# Body #}
+  <tr>
+    <td style="background-color:#ffffff;padding:24px 28px;">
+
+      {# Badges #}
+      <p style="margin:0 0 16px 0;">
+        {% if alert.is_tier1 %}
+        <span style="display:inline-block;background-color:#eff6ff;color:#1d4ed8;font-size:11px;font-weight:600;padding:3px 9px;border-radius:10px;margin-right:6px;">TIER-1 FIRM</span>
+        {% endif %}
+        {% if alert.is_large_seed %}
+        <span style="display:inline-block;background-color:#dcfce7;color:#166534;font-size:11px;font-weight:600;padding:3px 9px;border-radius:10px;margin-right:6px;">LARGE SEED</span>
+        {% endif %}
+        {% if alert.is_same_day_3p %}
+        <span style="display:inline-block;background-color:#fef3c7;color:#92400e;font-size:11px;font-weight:600;padding:3px 9px;border-radius:10px;">&#9203; SAME-DAY 3P &mdash; RAPID ACTION REQUIRED</span>
+        {% endif %}
+      </p>
+
+      {# Thesis #}
+      <p style="margin:0 0 12px 0;font-size:14px;color:#374151;font-style:italic;">{{ alert.startup.feature_vector.llm_thesis or alert.startup.candidate.description or '' }}</p>
+
+      {# Scores #}
+      <p style="margin:0 0 16px 0;font-size:12px;color:#6b7280;">
+        UK VC: <strong>{{ "%.0f"|format(alert.startup.uk_vc_score * 100) }}%</strong> &bull;
+        Research: <strong>{{ "%.0f"|format(alert.startup.research_led_score * 100) }}%</strong> &bull;
+        Priority: <strong>{{ "%.0f"|format(alert.startup.action_priority_score * 100) }}%</strong>
+      </p>
+
+      {# Evidence #}
+      <p style="margin:0 0 8px 0;font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:1px;">Evidence</p>
+      {% for ev in alert.startup.candidate.evidence[:2] %}
+      <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:8px;">
+        <tr>
+          <td style="background-color:#f8fafc;border-left:3px solid #ef4444;padding:8px 10px;font-size:12px;color:#475569;">
+            &ldquo;{{ ev.snippet[:250] }}&rdquo;
+            <br><span style="font-size:11px;color:#94a3b8;">{{ ev.source_name }} &mdash; <a href="{{ ev.source_url }}" style="color:#3b82f6;">source</a></span>
+          </td>
+        </tr>
+      </table>
+      {% endfor %}
+
+      {# Intake readiness #}
+      <p style="margin:16px 0 8px 0;font-size:12px;color:#374151;">
+        <strong>Intake readiness:</strong>
+        <span style="color:{% if alert.startup.intake_readiness.value == 'intake_ready' %}#1d4ed8{% elif alert.startup.intake_readiness.value == 'report_ready' %}#d97706{% else %}#6b7280{% endif %};">
+          {{ alert.startup.intake_readiness.value | replace('_', ' ') | upper }}
+        </span>
+        &bull; See full report for intake draft.
+      </p>
+
+    </td>
+  </tr>
+
+  {# Footer #}
+  <tr>
+    <td style="background-color:#f8fafc;border-radius:0 0 8px 8px;padding:14px 28px;">
+      <p style="margin:0;font-size:11px;color:#94a3b8;text-align:center;">
+        SIMStealthRobot Immediate Alert &bull; Full context in today's Stealth Detection Report.
+      </p>
+    </td>
+  </tr>
+
+</table>
+</td></tr>
+</table>
+</body>
+</html>

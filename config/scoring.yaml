@@ -1,0 +1,64 @@
+version: "1"
+
+# Ranker feature weights. Each ranker's weights must sum to 1.0.
+# Adjust thresholds and weights here without touching code.
+
+rankers:
+  uk_vc_deal_likelihood:
+    features:
+      firm_tier_match: 0.30      # name/investor/portfolio match to tracked firm
+      geography_match: 0.15      # startup location vs firm geo preferences
+      stage_proxy: 0.15          # round type / team size / incorporation date proxy
+      stealth_signals: 0.20      # intentional low-profile signals
+      theme_relevance: 0.20      # match to priority theme keywords
+
+  research_led:
+    features:
+      founder_pedigree: 0.25     # PhD, professor, postdoc, research lead signals
+      spinout_signals: 0.25      # university TTO, lab-origin, spinout language
+      patent_publication_links: 0.20   # arXiv, patent filings, academic paper links
+      theme_depth: 0.20          # keyword density in priority themes
+      commercialization_signals: 0.10  # pilot, pricing, customers, revenue mentions
+
+  action_priority:
+    components:
+      overlap_bonus: 0.20        # appears in both UK VC and research-led populations
+      intake_readiness_weight: 0.15
+      visibility_advantage: 0.30  # pre_3p > same_day_3p > post_3p
+      tier1_association_bonus: 0.20
+      large_seed_bonus: 0.15
+
+  intake_completeness:
+    required_fields:
+      - startup_name
+      - startup_location
+      - investors
+      - round_type
+      - funding_amount
+      - founder_type
+      - vertical
+    optional_fields:
+      - sfdc_id
+      - needs_genai_territory_move
+      - sup_segment
+    confirmed_weight: 1.0
+    inferred_weight: 0.5         # inferred fields count half toward completeness
+
+modes:
+  precision:
+    inclusion_threshold: 0.75
+    max_items_override: 10
+
+  balanced:
+    inclusion_threshold: 0.50
+    max_items_override: null     # inherits policy.yaml max_items
+
+  recall:
+    inclusion_threshold: 0.30
+    max_items_override: null
+
+# Visibility advantage multipliers used by the action_priority ranker
+visibility_advantage_scores:
+  pre_3p: 1.0
+  same_day_3p: 0.5
+  post_3p: 0.1

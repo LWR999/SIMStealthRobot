@@ -1,0 +1,153 @@
+version: "1"
+
+# Theme priority order for research-led scoring.
+# priority: 1 = highest weight in scoring. Adjust freely.
+
+themes:
+  - id: ai_ml_training
+    label: "AI/ML Model Training"
+    priority: 1
+    keywords:
+      - "foundation model"
+      - "large language model"
+      - "LLM training"
+      - "pre-training"
+      - "fine-tuning"
+      - "RLHF"
+      - "distributed training"
+      - "compute cluster"
+      - "GPU cluster"
+      - "model training infrastructure"
+      - "training efficiency"
+      - "mixture of experts"
+      - "transformer"
+      - "diffusion model"
+      - "multimodal"
+      - "model compression"
+      - "quantization"
+      - "neural architecture search"
+      - "AI infrastructure"
+      - "ML platform"
+    subthemes:
+      - id: foundation_models
+        label: "Foundation Models"
+      - id: training_hardware
+        label: "Training Hardware / Accelerators"
+      - id: mlops_training
+        label: "MLOps / Training Tooling"
+
+  - id: physical_ai_robotics
+    label: "Physical AI / Robotics"
+    priority: 2
+    keywords:
+      - "robotics"
+      - "embodied AI"
+      - "physical AI"
+      - "autonomous robot"
+      - "manipulation"
+      - "locomotion"
+      - "humanoid"
+      - "dexterous"
+      - "robot learning"
+      - "sim-to-real"
+      - "SLAM"
+      - "autonomous systems"
+      - "drone"
+      - "unmanned"
+      - "warehouse automation"
+      - "industrial robot"
+      - "collaborative robot"
+      - "cobot"
+      - "robot arm"
+      - "perception"
+      - "computer vision"
+      - "depth sensing"
+      - "lidar"
+    subthemes:
+      - id: industrial_robotics
+        label: "Industrial / Warehouse Robotics"
+      - id: service_robots
+        label: "Service / Consumer Robots"
+      - id: autonomous_vehicles
+        label: "Autonomous Vehicles"
+      - id: robot_perception
+        label: "Robot Perception / Sensing"
+
+  - id: vertical_ai_inference
+    label: "Vertical AI/ML Inference"
+    priority: 3
+    keywords:
+      - "AI inference"
+      - "inference optimization"
+      - "on-device AI"
+      - "edge AI"
+      - "enterprise AI"
+      - "AI platform"
+      - "vertical AI"
+      - "AI agent"
+      - "agentic AI"
+      - "workflow automation"
+      - "AI copilot"
+      - "AI assistant"
+      - "generative AI"
+      - "RAG"
+      - "retrieval augmented"
+    subthemes:
+      - id: software_devtools
+        label: "Software / DevTools / Security"
+      - id: hcls
+        label: "Healthcare / Life Sciences"
+      - id: fintech
+        label: "Fintech / Financial Services"
+      - id: legal_compliance
+        label: "Legal / Compliance"
+      - id: climate_energy
+        label: "Climate / Energy"
+
+  - id: adjacent
+    label: "Adjacent / Other Deep Tech"
+    priority: 4
+    keywords:
+      - "quantum computing"
+      - "quantum"
+      - "photonics"
+      - "semiconductor"
+      - "chip design"
+      - "ASIC"
+      - "synthetic biology"
+      - "biotech"
+      - "materials science"
+      - "advanced materials"
+      - "space tech"
+      - "satellite"
+      - "nuclear"
+      - "fusion"
+    subthemes: []
+
+geography_preferences:
+  primary:
+    - "UK"
+    - "United Kingdom"
+    - "England"
+    - "Scotland"
+    - "Wales"
+    - "Northern Ireland"
+    - "London"
+    - "Cambridge"
+    - "Oxford"
+    - "Edinburgh"
+    - "Manchester"
+    - "Bristol"
+  secondary:
+    - "Europe"
+    - "US"
+    - "United States"
+    - "Germany"
+    - "France"
+    - "Netherlands"
+    - "Sweden"
+    - "Israel"
+    - "Canada"
+    - "Singapore"
+  expand_on_firm_investment: true
+  note: "Any geography becomes interesting if a watched T1 firm invests there."

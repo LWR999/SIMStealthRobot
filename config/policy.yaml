@@ -1,0 +1,48 @@
+version: "1"
+
+schedule:
+  cron: "0 10 * * *"        # 10:00 every day
+  timezone: "Europe/London"
+  enabled: true
+
+recipients:
+  - email: "leon.x.rees@gmail.com"
+    name: "Leon"
+  # Add more recipients here. All receive the same digest.
+
+report:
+  max_items: 20
+  ranking_mode: "balanced"  # precision | balanced | recall
+
+visibility:
+  major_3p_gates:
+    - id: pitchbook
+      label: "PitchBook"
+      enabled: false          # placeholder: set PITCHBOOK_API_KEY and enabled: true to activate
+    - id: crunchbase
+      label: "Crunchbase"
+      enabled: false          # placeholder: set CRUNCHBASE_API_KEY and enabled: true to activate
+    - id: beauhurst
+      label: "Beauhurst"
+      enabled: false          # placeholder: set BEAUHURST_API_KEY and enabled: true to activate
+    - id: vc_announcements
+      label: "VC Announcement Pages"
+      enabled: true           # detected via vc_portfolio adapter
+    - id: google_news_p1
+      label: "Google Page-1 News"
+      enabled: false          # stub: set GOOGLE_NEWS_API_KEY and enabled: true to activate
+  same_day_policy: "eligible_urgent"   # eligible_urgent | exclude
+
+alerts:
+  large_seed_threshold_usd: 5000000    # $5M default
+  tier1_firm_alert: true
+  send_immediately: true
+
+intake:
+  amazon_alias: "leonrees"
+  readiness_thresholds:
+    watch_only: 0.30
+    report_ready: 0.60
+    intake_ready: 0.85
+
+demo_mode: false   # set true to use mock data only (no live API calls)

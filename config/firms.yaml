@@ -1,0 +1,133 @@
+version: "1"
+
+# Tracked VC firm list. Add firms freely — no code changes needed.
+# Tiers: T1_strategic, T1_covered, T2_deeptech, T2_covered
+# alert_on_association: true fires an immediate alert when a startup is matched to this tier.
+
+tiers:
+  T1_strategic:
+    label: "Tier 1 Strategic"
+    alert_on_association: true
+    firms:
+      - name: "Index Ventures"
+        aliases: ["Index"]
+        focus: ["software", "deeptech", "AI/ML", "fintech", "consumer"]
+        geographies: ["UK", "Europe", "US", "Israel"]
+        portfolio_url: "https://www.indexventures.com/companies"
+        notes: ""
+
+      - name: "Sequoia Capital"
+        aliases: ["Sequoia"]
+        focus: ["AI/ML", "software", "deeptech", "consumer", "fintech"]
+        geographies: ["US", "Europe", "India", "Southeast Asia"]
+        portfolio_url: "https://www.sequoiacap.com/companies/"
+        notes: ""
+
+      - name: "Andreessen Horowitz"
+        aliases: ["a16z", "A16Z"]
+        focus: ["AI/ML", "software", "crypto", "bio", "consumer"]
+        geographies: ["US", "Europe"]
+        portfolio_url: "https://a16z.com/portfolio/"
+        notes: ""
+
+      - name: "Lightspeed Venture Partners"
+        aliases: ["Lightspeed"]
+        focus: ["enterprise", "AI/ML", "consumer", "deeptech"]
+        geographies: ["US", "Europe", "India", "Israel"]
+        portfolio_url: "https://lsvp.com/portfolio/"
+        notes: ""
+
+      - name: "Atomico"
+        aliases: []
+        focus: ["deeptech", "AI/ML", "software", "climate"]
+        geographies: ["Europe", "UK"]
+        portfolio_url: "https://www.atomico.com/portfolio"
+        notes: "Europe-focused; strong deeptech thesis"
+
+      - name: "Balderton Capital"
+        aliases: ["Balderton"]
+        focus: ["software", "deeptech", "AI/ML", "fintech", "health"]
+        geographies: ["Europe", "UK"]
+        portfolio_url: "https://www.balderton.com/portfolio/"
+        notes: ""
+
+      - name: "Accel"
+        aliases: []
+        focus: ["enterprise software", "AI/ML", "security", "consumer"]
+        geographies: ["US", "Europe", "India"]
+        portfolio_url: "https://www.accel.com/portfolio"
+        notes: ""
+
+      - name: "NEA"
+        aliases: []
+        focus: ["deeptech", "healthcare", "enterprise", "AI/ML"]
+        geographies: ["US", "Europe"]
+        portfolio_url: "https://www.nea.com/portfolio"
+        notes: ""
+
+      - name: "General Catalyst"
+        aliases: ["GC", "General Catalyst Partners"]
+        focus: ["AI/ML", "health", "climate", "enterprise", "consumer"]
+        geographies: ["US", "Europe"]
+        portfolio_url: "https://www.generalcatalyst.com/portfolio"
+        notes: ""
+
+      - name: "GV"
+        aliases: ["Google Ventures", "Google Ventures (GV)"]
+        focus: ["AI/ML", "life sciences", "climate", "enterprise"]
+        geographies: ["US", "Europe"]
+        portfolio_url: "https://www.gv.com/portfolio"
+        notes: ""
+
+  T1_covered:
+    label: "Tier 1 Covered"
+    alert_on_association: true
+    firms:
+      - name: "Hoxton Ventures"
+        aliases: ["Hoxton"]
+        focus: ["software", "AI/ML", "deeptech", "enterprise"]
+        geographies: ["UK", "Europe"]
+        portfolio_url: "https://www.hoxtonventures.com/portfolio"
+        notes: ""
+
+      # Add more T1_covered firms here
+
+  T2_deeptech:
+    label: "Tier 2 Deep Tech"
+    alert_on_association: false
+    firms:
+      - name: "Amadeus Capital Partners"
+        aliases: ["Amadeus"]
+        focus: ["deeptech", "AI/ML", "semiconductors", "photonics", "robotics"]
+        geographies: ["UK", "Europe"]
+        portfolio_url: "https://www.amadeuscapital.com/portfolio/"
+        notes: ""
+
+      - name: "Cambridge Enterprise"
+        aliases: []
+        focus: ["spinouts", "deeptech", "life sciences", "AI/ML"]
+        geographies: ["UK"]
+        portfolio_url: "https://www.enterprise.cam.ac.uk/companies/"
+        notes: "University of Cambridge commercialisation arm"
+
+      - name: "IP Group"
+        aliases: []
+        focus: ["spinouts", "deeptech", "life sciences", "clean energy"]
+        geographies: ["UK"]
+        portfolio_url: "https://www.ipgroupplc.com/portfolio"
+        notes: "UK spinout specialist"
+
+      # Add more T2_deeptech firms here
+
+  T2_covered:
+    label: "Tier 2 Covered"
+    alert_on_association: false
+    firms:
+      - name: "RTP Global"
+        aliases: ["RTP"]
+        focus: ["software", "AI/ML", "fintech", "consumer"]
+        geographies: ["Europe", "US", "Asia"]
+        portfolio_url: "https://rtp.vc/portfolio/"
+        notes: ""
+
+      # Add more T2_covered firms here

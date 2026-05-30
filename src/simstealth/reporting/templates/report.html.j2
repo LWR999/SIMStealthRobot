@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stealth Detection Report</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f0f2f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+
+{# ── Outer wrapper ── #}
+<table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f0f2f5;">
+<tr><td align="center" style="padding:24px 16px;">
+
+{# ── Main container ── #}
+<table width="640" cellpadding="0" cellspacing="0" style="max-width:640px;width:100%;">
+
+  {# ── Header ── #}
+  <tr>
+    <td style="background-color:#0f172a;border-radius:8px 8px 0 0;padding:28px 32px;">
+      <p style="margin:0 0 4px 0;font-size:11px;font-weight:600;letter-spacing:2px;color:#94a3b8;text-transform:uppercase;">SIMStealthRobot</p>
+      <h1 style="margin:0 0 12px 0;font-size:22px;font-weight:700;color:#f1f5f9;">
+        Stealth Detection Report &mdash; {{ ctx.run_at.strftime('%d %b %Y') }}
+      </h1>
+      <p style="margin:0;font-size:12px;color:#64748b;">
+        Run at {{ ctx.run_at.strftime('%H:%M UTC') }} &nbsp;&bull;&nbsp; Mode: {{ ctx.ranking_mode }}
+      </p>
+    </td>
+  </tr>
+
+  {# ── Summary bar ── #}
+  <tr>
+    <td style="background-color:#1e293b;padding:16px 32px;">
+      <table width="100%" cellpadding="0" cellspacing="0">
+        <tr>
+          <td style="text-align:center;border-right:1px solid #334155;padding:0 16px 0 0;">
+            <p style="margin:0;font-size:22px;font-weight:700;color:#f1f5f9;">{{ ctx.total_candidates }}</p>
+            <p style="margin:0;font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:1px;">Reviewed</p>
+          </td>
+          <td style="text-align:center;border-right:1px solid #334155;padding:0 16px;">
+            <p style="margin:0;font-size:22px;font-weight:700;color:#34d399;">{{ ctx.total_surfaced }}</p>
+            <p style="margin:0;font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:1px;">Surfaced</p>
+          </td>
+          <td style="text-align:center;border-right:1px solid #334155;padding:0 16px;">
+            <p style="margin:0;font-size:22px;font-weight:700;color:#a78bfa;">{{ ctx.overlap_count }}</p>
+            <p style="margin:0;font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:1px;">Overlap</p>
+          </td>
+          <td style="text-align:center;padding:0 0 0 16px;">
+            <p style="margin:0;font-size:22px;font-weight:700;color:{% if ctx.alert_count > 0 %}#f87171{% else %}#64748b{% endif %};">{{ ctx.alert_count }}</p>
+            <p style="margin:0;font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:1px;">Alerts</p>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+
+  {# ── Alert banner (if any) ── #}
+  {% if ctx.has_alerts %}
+  <tr>
+    <td style="background-color:#7f1d1d;padding:12px 32px;">
+      <p style="margin:0;font-size:13px;color:#fecaca;">
+        <strong>&#9889; Immediate alerts fired:</strong>
+        {% for a in ctx.alert_events %}{{ a.startup.candidate.name }} ({{ a.reason }}){% if not loop.last %}, {% endif %}{% endfor %}
+      </p>
+    </td>
+  </tr>
+  {% endif %}
+
+  {# ── Sections ── #}
+  {% for section in ctx.sections %}
+  <tr>
+    <td style="padding:24px 0 0 0;">
+
+      {# Section header #}
+      <table width="100%" cellpadding="0" cellspacing="0">
+        <tr>
+          <td style="background-color:{% if section.section.value == 'overlap' %}#4c1d95{% elif section.section.value == 'uk_vc' %}#1e3a5f{% else %}#14532d{% endif %};padding:14px 32px;border-radius:4px 4px 0 0;">
+            <p style="margin:0 0 2px 0;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:{% if section.section.value == 'overlap' %}#c4b5fd{% elif section.section.value == 'uk_vc' %}#93c5fd{% else %}#86efac{% endif %};">
+              {% if section.section.value == 'overlap' %}&#9670; {% elif section.section.value == 'uk_vc' %}&#9670; {% else %}&#9670; {% endif %}{{ section.cards|length }} startups
+            </p>
+            <h2 style="margin:0;font-size:16px;font-weight:700;color:#f8fafc;">{{ section.label }}</h2>
+            <p style="margin:4px 0 0 0;font-size:12px;color:#94a3b8;">{{ section.description }}</p>
+          </td>
+        </tr>
+      </table>
+
+      {# Cards #}
+      {% for card in section.cards %}
+      <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:2px;">
+        <tr>
+          <td style="background-color:#ffffff;border-left:4px solid {% if card.is_alert_eligible %}#ef4444{% elif card.reporting_advantage.value == 'pre_3p' %}#22c55e{% elif card.reporting_advantage.value == 'same_day_3p' %}#f59e0b{% else %}#94a3b8{% endif %};padding:20px 24px 20px 20px;">
+
+            {# Card header row #}
+            <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:10px;">
+              <tr>
+                <td>
+                  <span style="font-size:16px;font-weight:700;color:#0f172a;">{{ card.name }}</span>
+                  {% if card.is_alert_eligible %}
+                  <span style="display:inline-block;background-color:#ef4444;color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;margin-left:8px;letter-spacing:1px;">&#9889; ALERT</span>
+                  {% endif %}
+                  {% if card.is_same_day_3p %}
+                  <span style="display:inline-block;background-color:#f59e0b;color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;margin-left:6px;letter-spacing:1px;">&#9203; RAPID ACTION</span>
+                  {% endif %}
+                </td>
+                <td style="text-align:right;white-space:nowrap;">
+                  {# Visibility badge #}
+                  {% if card.reporting_advantage.value == 'pre_3p' %}
+                  <span style="display:inline-block;background-color:#dcfce7;color:#166534;font-size:10px;font-weight:600;padding:3px 8px;border-radius:10px;">PRE-3P</span>
+                  {% elif card.reporting_advantage.value == 'same_day_3p' %}
+                  <span style="display:inline-block;background-color:#fef3c7;color:#92400e;font-size:10px;font-weight:600;padding:3px 8px;border-radius:10px;">SAME-DAY 3P</span>
+                  {% else %}
+                  <span style="display:inline-block;background-color:#f1f5f9;color:#475569;font-size:10px;font-weight:600;padding:3px 8px;border-radius:10px;">POST-3P</span>
+                  {% endif %}
+                  &nbsp;
+                  {# Intake badge #}
+                  {% if card.intake_readiness.value == 'intake_ready' %}
+                  <span style="display:inline-block;background-color:#dbeafe;color:#1e40af;font-size:10px;font-weight:600;padding:3px 8px;border-radius:10px;">INTAKE READY</span>
+                  {% elif card.intake_readiness.value == 'report_ready' %}
+                  <span style="display:inline-block;background-color:#fef9c3;color:#713f12;font-size:10px;font-weight:600;padding:3px 8px;border-radius:10px;">REPORT READY</span>
+                  {% else %}
+                  <span style="display:inline-block;background-color:#f1f5f9;color:#475569;font-size:10px;font-weight:600;padding:3px 8px;border-radius:10px;">WATCH ONLY</span>
+                  {% endif %}
+                </td>
+              </tr>
+            </table>
+
+            {# Thesis #}
+            <p style="margin:0 0 8px 0;font-size:13px;color:#374151;font-style:italic;">{{ card.thesis }}</p>
+
+            {# Why now #}
+            <p style="margin:0 0 12px 0;font-size:13px;color:#0f172a;">
+              <strong style="color:#6366f1;">Why now:</strong> {{ card.why_now }}
+            </p>
+
+            {# Firms #}
+            {% if card.firms %}
+            <p style="margin:0 0 12px 0;font-size:12px;color:#374151;">
+              <strong>Likely relevant firms:</strong>
+              {% for firm in card.firms %}
+              <span style="display:inline-block;background-color:#eff6ff;color:#1d4ed8;font-size:11px;padding:2px 7px;border-radius:10px;margin:1px;">{{ firm }}</span>
+              {% endfor %}
+            </p>
+            {% endif %}
+
+            {# Scores row #}
+            <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:14px;">
+              <tr>
+                <td style="font-size:11px;color:#6b7280;">
+                  UK VC: <strong style="color:#0f172a;">{{ "%.0f"|format(card.uk_vc_score * 100) }}%</strong>
+                  &nbsp;&bull;&nbsp;
+                  Research: <strong style="color:#0f172a;">{{ "%.0f"|format(card.research_led_score * 100) }}%</strong>
+                  &nbsp;&bull;&nbsp;
+                  Priority: <strong style="color:#0f172a;">{{ "%.0f"|format(card.action_priority_score * 100) }}%</strong>
+                  &nbsp;&bull;&nbsp;
+                  Intake: <strong style="color:#0f172a;">{{ "%.0f"|format(card.intake_completeness_score * 100) }}%</strong>
+                  {% if card.llm_used %}&nbsp;<span style="color:#8b5cf6;font-size:10px;">[LLM]</span>{% endif %}
+                </td>
+              </tr>
+            </table>
+
+            {# Evidence snippets #}
+            <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:1px;">Evidence</p>
+            {% for ev in card.evidence_snippets %}
+            <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:6px;">
+              <tr>
+                <td style="background-color:#f8fafc;border-left:3px solid #e2e8f0;padding:8px 10px;font-size:12px;color:#475569;">
+                  &ldquo;{{ ev.snippet }}&rdquo;
+                  <br>
+                  <span style="font-size:11px;color:#94a3b8;">
+                    {{ ev.source_name }} &mdash; <a href="{{ ev.source_url }}" style="color:#3b82f6;text-decoration:none;">source &rarr;</a>
+                  </span>
+                </td>
+              </tr>
+            </table>
+            {% endfor %}
+
+            {# Intake draft #}
+            <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px;border:1px solid #e2e8f0;border-radius:4px;">
+              <tr>
+                <td colspan="2" style="background-color:#f8fafc;padding:8px 12px;border-bottom:1px solid #e2e8f0;">
+                  <p style="margin:0;font-size:11px;font-weight:700;color:#374151;text-transform:uppercase;letter-spacing:1px;">AWS Intake Draft</p>
+                </td>
+              </tr>
+              {% for field_name, field_val in card.intake_draft.items() %}
+              <tr style="border-bottom:1px solid #f1f5f9;">
+                <td style="padding:5px 12px;font-size:11px;color:#6b7280;white-space:nowrap;width:180px;">
+                  {{ field_name | replace('_', ' ') | title }}
+                </td>
+                <td style="padding:5px 12px;font-size:11px;color:#0f172a;">
+                  {% if field_val.status.value == 'missing' %}
+                  <span style="color:#dc2626;">&#9888; missing</span>
+                  {% elif field_val.status.value == 'needs_human_judgment' %}
+                  <span style="color:#d97706;">&#9998; needs human judgment</span>
+                  {% else %}
+                  {{ field_val.value or '' }}
+                  <span style="color:{% if field_val.status.value == 'confirmed' %}#16a34a{% else %}#2563eb{% endif %};font-size:10px;margin-left:4px;">[{{ field_val.status.value }}]</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </table>
+
+          </td>
+        </tr>
+      </table>
+      {% endfor %}
+
+    </td>
+  </tr>
+  {% endfor %}
+
+  {# ── Footer ── #}
+  <tr>
+    <td style="background-color:#0f172a;border-radius:0 0 8px 8px;padding:20px 32px;margin-top:2px;">
+      <p style="margin:0;font-size:11px;color:#475569;text-align:center;">
+        SIMStealthRobot &bull; Generated {{ ctx.run_at.strftime('%Y-%m-%d %H:%M UTC') }} &bull; Mode: {{ ctx.ranking_mode }}
+        <br>
+        Historical reports: <code style="color:#64748b;">data/reports/</code>
+      </p>
+    </td>
+  </tr>
+
+</table>
+</td></tr>
+</table>
+</body>
+</html>

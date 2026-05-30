@@ -1,0 +1,207 @@
+version: "1"
+
+# RSS feeds and scrape targets for ingestion.
+# Set enabled: false to disable without deleting. Add feeds freely.
+# signal_types map to theme IDs from themes.yaml.
+
+rss_feeds:
+
+  # ── UK / European startup deal flow ──────────────────────────────────────
+  - id: sifted
+    url: "https://sifted.eu/feed"
+    label: "Sifted"
+    source_class: "newsletter"
+    signal_types: ["uk_vc_deal", "ai_ml_training", "vertical_ai_inference"]
+    enabled: true
+
+  - id: eu_startups
+    url: "https://eu-startups.com/feed/"
+    label: "EU Startups"
+    source_class: "newsletter"
+    signal_types: ["uk_vc_deal"]
+    enabled: true
+
+  - id: uk_tech_news
+    url: "https://www.uktech.news/feed"
+    label: "UK Tech News"
+    source_class: "newsletter"
+    signal_types: ["uk_vc_deal"]
+    enabled: true
+
+  - id: techround
+    url: "https://techround.co.uk/feed/"
+    label: "TechRound"
+    source_class: "newsletter"
+    signal_types: ["uk_vc_deal"]
+    enabled: true
+
+  - id: the_stack
+    url: "https://www.thestack.technology/feed/"
+    label: "The Stack"
+    source_class: "newsletter"
+    signal_types: ["uk_vc_deal", "ai_ml_training", "vertical_ai_inference"]
+    enabled: true
+
+  # ── General funding / deal flow ───────────────────────────────────────────
+  - id: techcrunch_startups
+    url: "https://techcrunch.com/category/startups/feed/"
+    label: "TechCrunch Startups"
+    source_class: "newsletter"
+    signal_types: ["uk_vc_deal", "ai_ml_training", "physical_ai_robotics"]
+    enabled: true
+
+  - id: venturebeat_ai
+    url: "https://venturebeat.com/category/ai/feed/"
+    label: "VentureBeat AI"
+    source_class: "newsletter"
+    signal_types: ["ai_ml_training", "vertical_ai_inference"]
+    enabled: true
+
+  - id: hacker_news
+    url: "https://news.ycombinator.com/rss"
+    label: "Hacker News"
+    source_class: "web"
+    signal_types: ["ai_ml_training", "vertical_ai_inference", "adjacent"]
+    enabled: true
+    notes: "Show HN and Launch HN posts are early stealth signals"
+
+  # ── AI/ML research signals ────────────────────────────────────────────────
+  - id: import_ai
+    url: "https://importai.substack.com/feed"
+    label: "Import AI (Jack Clark)"
+    source_class: "newsletter"
+    signal_types: ["ai_ml_training"]
+    enabled: true
+
+  - id: the_gradient
+    url: "https://thegradient.pub/rss/"
+    label: "The Gradient"
+    source_class: "newsletter"
+    signal_types: ["ai_ml_training", "physical_ai_robotics"]
+    enabled: true
+
+  - id: bair_blog
+    url: "https://bair.berkeley.edu/blog/feed.xml"
+    label: "BAIR Blog (Berkeley AI Research)"
+    source_class: "publication"
+    signal_types: ["ai_ml_training", "physical_ai_robotics"]
+    enabled: true
+
+  - id: huggingface_blog
+    url: "https://huggingface.co/blog/feed.xml"
+    label: "Hugging Face Blog"
+    source_class: "publication"
+    signal_types: ["ai_ml_training"]
+    enabled: true
+
+  - id: deepmind_blog
+    url: "https://deepmind.google/blog/rss.xml"
+    label: "Google DeepMind Blog"
+    source_class: "publication"
+    signal_types: ["ai_ml_training", "physical_ai_robotics"]
+    enabled: true
+
+  - id: google_research_blog
+    url: "https://blog.research.google/feeds/posts/default"
+    label: "Google Research Blog"
+    source_class: "publication"
+    signal_types: ["ai_ml_training", "vertical_ai_inference"]
+    enabled: true
+
+  - id: semianalysis
+    url: "https://www.semianalysis.com/feed"
+    label: "SemiAnalysis"
+    source_class: "newsletter"
+    signal_types: ["ai_ml_training", "adjacent"]
+    enabled: true
+    notes: "Strong AI infrastructure and chip signals"
+
+  - id: ahead_of_ai
+    url: "https://magazine.sebastianraschka.com/feed"
+    label: "Ahead of AI (Sebastian Raschka)"
+    source_class: "newsletter"
+    signal_types: ["ai_ml_training"]
+    enabled: true
+
+  # ── Physical AI / Robotics ────────────────────────────────────────────────
+  - id: ieee_spectrum_robotics
+    url: "https://spectrum.ieee.org/feeds/topic/robotics.rss"
+    label: "IEEE Spectrum Robotics"
+    source_class: "publication"
+    signal_types: ["physical_ai_robotics"]
+    enabled: true
+
+  - id: the_robot_report
+    url: "https://www.therobotreport.com/feed/"
+    label: "The Robot Report"
+    source_class: "newsletter"
+    signal_types: ["physical_ai_robotics"]
+    enabled: true
+
+  - id: robohub
+    url: "https://robohub.org/feed/"
+    label: "Robohub"
+    source_class: "publication"
+    signal_types: ["physical_ai_robotics"]
+    enabled: true
+
+  # ── Research commercialisation / spinouts ─────────────────────────────────
+  - id: ukri_news
+    url: "https://www.ukri.org/news/feed/"
+    label: "UKRI News"
+    source_class: "grant"
+    signal_types: ["uk_vc_deal", "ai_ml_training", "physical_ai_robotics", "adjacent"]
+    enabled: true
+
+  - id: innovate_uk
+    url: "https://www.gov.uk/search/news-and-communications.atom?organisations%5B%5D=innovate-uk"
+    label: "Innovate UK News"
+    source_class: "grant"
+    signal_types: ["uk_vc_deal", "adjacent"]
+    enabled: true
+
+  - id: spinout_fyi
+    url: "https://www.spinout.fyi/blog/rss"
+    label: "Spinout.fyi"
+    source_class: "newsletter"
+    signal_types: ["uk_vc_deal", "ai_ml_training", "adjacent"]
+    enabled: true
+    notes: "UK university spinout tracking — high signal for research-led population"
+
+  - id: nature_news
+    url: "https://www.nature.com/nature.rss"
+    label: "Nature News"
+    source_class: "publication"
+    signal_types: ["adjacent", "ai_ml_training"]
+    enabled: false   # high volume; enable if needed
+
+# ── VC firm blogs (supplements the portfolio page scraper) ────────────────
+# These cover general market commentary and sometimes announce deals early.
+vc_blogs:
+  - id: balderton_blog
+    url: "https://www.balderton.com/news/feed/"
+    label: "Balderton Blog"
+    firm_name: "Balderton Capital"
+    source_class: "portfolio"
+    enabled: true
+
+  - id: atomico_blog
+    url: "https://www.atomico.com/blog/rss"
+    label: "Atomico Blog"
+    firm_name: "Atomico"
+    source_class: "portfolio"
+    enabled: true
+
+  - id: index_blog
+    url: "https://www.indexventures.com/perspectives/rss"
+    label: "Index Ventures Blog"
+    firm_name: "Index Ventures"
+    source_class: "portfolio"
+    enabled: true
+
+  - id: hoxton_blog
+    url: "https://hoxtonventures.com/blog/feed/"
+    label: "Hoxton Ventures Blog"
+    firm_name: "Hoxton Ventures"
+    source_class: "portfolio"
+    enabled: true

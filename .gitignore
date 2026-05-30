@@ -6,3 +6,7 @@ dist/
 build/
 *.pyc
 .DS_Store
+*.egg-info/
+data/db/
+data/reports/
+.pytest_cache/
