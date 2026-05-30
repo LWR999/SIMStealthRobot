@@ -11,6 +11,7 @@ from simstealth.ingestion.sources.beauhurst import BeauhurstAdapter
 from simstealth.ingestion.sources.companies_house import CompaniesHouseAdapter
 from simstealth.ingestion.sources.crunchbase import CrunchbaseAdapter
 from simstealth.ingestion.sources.google_news import GoogleNewsAdapter
+from simstealth.ingestion.sources.linkedin_google import LinkedInGoogleAdapter
 from simstealth.ingestion.sources.pitchbook import PitchBookAdapter
 from simstealth.ingestion.sources.rss_feeds import RSSFeedAdapter
 from simstealth.ingestion.sources.semantic_scholar import SemanticScholarAdapter
@@ -35,6 +36,7 @@ def build_registry(config: AppConfig) -> list[SourceAdapter]:
         RSSFeedAdapter(),
         VCPortfolioAdapter(),
         GoogleNewsAdapter(),
+        LinkedInGoogleAdapter(),
         SemanticScholarAdapter(),
         PitchBookAdapter(),
         CrunchbaseAdapter(),
