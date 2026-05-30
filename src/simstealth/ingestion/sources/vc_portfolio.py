@@ -121,19 +121,39 @@ class VCPortfolioAdapter(SourceAdapter):
 
         return list(candidates)[:50]  # Cap per firm
 
+    # Patterns that indicate non-company strings
+    _REJECT_PATTERNS = re.compile(
+        r"(backed|since|status|private|active|portfolio|invest|fund|partner|team|"
+        r"learn more|read more|view|see all|see more|our companies|companies|"
+        r"contact|about|careers|jobs|press|news|blog|home|next|back|prev|"
+        r"filter|search|sort|all sectors|all stages|seed|series|growth|"
+        r"venture|capital|equity|founded|location|sector|stage|raised)",
+        re.IGNORECASE,
+    )
+    # Common first-name patterns suggesting a person, not a company
+    _PERSON_NAME_RE = re.compile(
+        r"^(Mr|Mrs|Ms|Dr|Prof)\.?\s+[A-Z]|^[A-Z][a-z]+\s+[A-Z][a-z]+$"
+    )
+
     def _looks_like_company_name(self, text: str) -> bool:
-        if not text or len(text) < 2 or len(text) > 60:
+        text = text.strip()
+        if not text or len(text) < 3 or len(text) > 50:
             return False
-        # Should start with a capital letter
         if not text[0].isupper():
             return False
-        # Reject navigation items and common UI strings
-        nav_words = {"home", "about", "team", "blog", "contact", "news", "press",
-                     "portfolio", "invest", "fund", "careers", "jobs", "learn more",
-                     "read more", "view all", "see all", "back", "next", "prev"}
-        if text.lower() in nav_words:
+        words = text.split()
+        if len(words) > 5:
             return False
-        # Reject strings with too many words (likely sentences)
-        if len(text.split()) > 6:
+        if self._REJECT_PATTERNS.search(text):
+            return False
+        if self._PERSON_NAME_RE.match(text):
+            return False
+        # Reject all-caps strings of > 4 chars (likely section headings)
+        if text.isupper() and len(text) > 4:
+            return False
+        # Reject strings that are just a single common English word
+        nav_words = {"home", "about", "team", "blog", "contact", "press",
+                     "invest", "fund", "overview", "mission", "vision"}
+        if text.lower() in nav_words:
             return False
         return True

@@ -113,6 +113,8 @@ class AlertsConfig(BaseModel):
     large_seed_threshold_usd: int = 5_000_000
     tier1_firm_alert: bool = True
     send_immediately: bool = True
+    min_action_priority_score: float = 0.65
+    max_alerts_per_run: int = 5
 
 
 class IntakeReadinessThresholds(BaseModel):

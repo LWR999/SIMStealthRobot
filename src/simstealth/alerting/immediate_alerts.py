@@ -31,16 +31,37 @@ def identify_alerts(scored: list[ScoredStartup], config: AppConfig) -> list[Aler
 
     alerts: list[AlertEvent] = []
     threshold = config.policy.alerts.large_seed_threshold_usd
+    min_score = config.policy.alerts.min_action_priority_score
+    max_alerts = config.policy.alerts.max_alerts_per_run
 
     for ss in scored:
         fv = ss.feature_vector
         candidate = ss.candidate
 
         is_large_seed = fv.funding_amount_usd is not None and fv.funding_amount_usd >= threshold
-        is_tier1 = candidate.has_tier1_match() and config.policy.alerts.tier1_firm_alert
+
+        # Tier-1 alerts only fire when we discovered the company from an obscure/pre-announcement
+        # source that mentions a T1 firm — not because we scraped them FROM the T1 portfolio page.
+        # Post-3P companies are already publicly listed; no urgency.
+        from simstealth.entity.model import ReportingAdvantage
+        is_pre_announcement = ss.reporting_advantage in (
+            ReportingAdvantage.pre_3p, ReportingAdvantage.same_day_3p
+        )
+        is_tier1 = (
+            candidate.has_tier1_match()
+            and config.policy.alerts.tier1_firm_alert
+            and is_pre_announcement
+        )
 
         if not (is_large_seed or is_tier1):
             continue
+
+        # Require minimum action priority score to suppress low-conviction portfolio noise
+        if ss.action_priority_score < min_score:
+            continue
+
+        if len(alerts) >= max_alerts:
+            break
 
         from simstealth.entity.model import ReportingAdvantage
         is_same_day_3p = ss.reporting_advantage == ReportingAdvantage.same_day_3p

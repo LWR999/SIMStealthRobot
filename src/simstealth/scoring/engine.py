@@ -104,12 +104,30 @@ class ScoringEngine:
         for candidate in candidates:
             candidate.firm_matches = self._extract_firm_matches(candidate)
 
+        # LLM is only called for candidates that:
+        #   1. Score above threshold on at least one population without LLM enrichment, AND
+        #   2. Have at least one pre-3P or same-day evidence item
+        #      (no point enriching companies we discovered solely from VC portfolio pages,
+        #       since they're already post-3P and the LLM can't change that)
         all_scored: list[ScoredStartup] = []
 
         for candidate in candidates:
             fv = self._extract_features(candidate)
 
-            if self._llm:
+            # Pre-score without LLM to gate the LLM call
+            uk_vc_pre = self._uk_vc.score(candidate, fv, self.config)
+            research_pre = self._research.score(candidate, fv, self.config)
+
+            has_pre_3p_evidence = any(
+                e.reporting_advantage.value in ("pre_3p", "same_day_3p")
+                for e in candidate.evidence
+            )
+            llm_eligible = (
+                self._llm is not None
+                and max(uk_vc_pre, research_pre) >= threshold
+                and has_pre_3p_evidence
+            )
+            if llm_eligible:
                 fv = self._llm.enrich(candidate, fv)
 
             uk_vc_score = self._uk_vc.score(candidate, fv, self.config)

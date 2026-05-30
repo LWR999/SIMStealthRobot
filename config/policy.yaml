@@ -37,6 +37,8 @@ alerts:
   large_seed_threshold_usd: 5000000    # $5M default
   tier1_firm_alert: true
   send_immediately: true
+  min_action_priority_score: 0.65      # only alert on genuinely high-conviction finds
+  max_alerts_per_run: 5                # hard cap to prevent alert fatigue
 
 intake:
   amazon_alias: "leonrees"
