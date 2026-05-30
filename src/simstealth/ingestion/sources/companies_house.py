@@ -10,6 +10,7 @@ import os
 from datetime import datetime, timezone
 
 import httpx
+from datetime import timedelta
 
 from simstealth.config.models import AppConfig
 from simstealth.entity.model import (
@@ -87,12 +88,19 @@ class CompaniesHouseAdapter(SourceAdapter):
         return signals
 
     async def _search_by_sic(self, client: httpx.AsyncClient, sic_code: str) -> list[dict]:
-        """Search for recently incorporated companies with the given SIC code."""
+        """Search for recently incorporated companies with the given SIC code.
+
+        Only returns companies incorporated within the lookback window (default 180 days).
+        Companies older than this are likely already indexed in PitchBook/Crunchbase.
+        """
+        lookback_days = 180
+        incorporated_from = (datetime.now(timezone.utc) - timedelta(days=lookback_days)).strftime("%Y-%m-%d")
         params = {
             "q": "*",
             "sic_codes": sic_code,
             "company_status": "active",
             "company_type": "ltd,llp,plc",
+            "incorporated_from": incorporated_from,
             "size": 20,
         }
         resp = await client.get(

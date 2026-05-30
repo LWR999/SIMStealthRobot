@@ -1,9 +1,16 @@
 """VC firm portfolio page scraper. IMPLEMENTED — no API key required.
 
-Scrapes the portfolio_url of each tracked firm and extracts company names.
-Signals from this source indicate a firm has announced or listed an investment.
-This counts as mainstream_public visibility (firm has announced) but is a useful
-same-day detection path before broader press coverage.
+Role: VISIBILITY CHECK, not primary discovery.
+
+Companies found ONLY on a VC portfolio page are already publicly announced —
+they will be in PitchBook. This adapter exists to:
+  1. Enrich candidates already found via pre-3P sources (Companies House,
+     arXiv, RSS) by confirming a firm association.
+  2. Detect same-day announcements: a company not seen yesterday but
+     appearing on a portfolio page today.
+
+Signals from this source are tagged post_3p and only elevate a candidate's
+firm_match score. They do not surface new candidates on their own.
 """
 from __future__ import annotations
 
