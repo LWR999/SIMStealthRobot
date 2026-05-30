@@ -23,7 +23,7 @@ def demo_config(config: AppConfig) -> AppConfig:
 
 @pytest.mark.asyncio
 async def test_render_produces_html(demo_config: AppConfig) -> None:
-    candidates, _ = await run_ingestion(demo_config)
+    candidates, *_ = await run_ingestion(demo_config)
     with patch.dict("os.environ", {}, clear=False):
         import os
         os.environ.pop("ANTHROPIC_API_KEY", None)
@@ -45,7 +45,7 @@ async def test_render_produces_html(demo_config: AppConfig) -> None:
 
 @pytest.mark.asyncio
 async def test_render_contains_startup_names(demo_config: AppConfig) -> None:
-    candidates, _ = await run_ingestion(demo_config)
+    candidates, *_ = await run_ingestion(demo_config)
     with patch.dict("os.environ", {}, clear=False):
         import os
         os.environ.pop("ANTHROPIC_API_KEY", None)
@@ -67,7 +67,7 @@ async def test_render_contains_startup_names(demo_config: AppConfig) -> None:
 
 @pytest.mark.asyncio
 async def test_render_contains_intake_draft(demo_config: AppConfig) -> None:
-    candidates, _ = await run_ingestion(demo_config)
+    candidates, *_ = await run_ingestion(demo_config)
     with patch.dict("os.environ", {}, clear=False):
         import os
         os.environ.pop("ANTHROPIC_API_KEY", None)

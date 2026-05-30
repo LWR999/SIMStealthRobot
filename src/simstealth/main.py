@@ -29,9 +29,12 @@ async def run_pipeline(config: AppConfig) -> None:
     """Full pipeline: ingest → score → alert → report → persist."""
     from simstealth.alerting.immediate_alerts import identify_alerts
     from simstealth.entity.model import RunMetadata
-    from simstealth.ingestion.pipeline import run_ingestion
+    from simstealth.ingestion.pipeline import run_ingestion, surface_new_portfolio_entrants
     from simstealth.persistence.database import (
         get_session,
+        has_prior_runs,
+        load_seen_portfolio,
+        mark_portfolio_seen,
         save_alert_event,
         save_candidates,
         save_report_entries,
@@ -48,7 +51,32 @@ async def run_pipeline(config: AppConfig) -> None:
     logger.info("=== Pipeline run started (id=%s) ===", run_id)
 
     # ── Ingestion ──────────────────────────────────────────────────────────────
-    candidates, total_signals = await run_ingestion(config)
+    candidates, total_signals, unseen_portfolio = await run_ingestion(config)
+
+    # ── New portfolio entrants (e.g. MokN-style same-day announcements) ────────
+    with get_session() as session:
+        is_first_run = not has_prior_runs(session)
+        seen = load_seen_portfolio(session)
+
+    if is_first_run:
+        # Seed the portfolio_seen table but don't surface anything as "new"
+        with get_session() as session:
+            from datetime import datetime, timezone
+            from simstealth.entity.deduplicator import normalize_name
+            now = datetime.now(timezone.utc)
+            entries = [
+                (s.raw_metadata.get("firm_name", ""), normalize_name(s.startup_name), s.startup_name, now)
+                for s in unseen_portfolio
+            ]
+            mark_portfolio_seen(session, entries)
+        logger.info("First run: seeded portfolio_seen with %d companies (none surfaced as new)", len(entries))
+    else:
+        new_entrants, to_persist = surface_new_portfolio_entrants(unseen_portfolio, seen)
+        if new_entrants:
+            candidates.extend(new_entrants)
+            logger.info("Added %d new portfolio entrants to candidates", len(new_entrants))
+        with get_session() as session:
+            mark_portfolio_seen(session, to_persist)
 
     if not candidates:
         logger.warning("No candidates found this run.")
@@ -124,20 +152,8 @@ async def run_pipeline(config: AppConfig) -> None:
     )
 
 
-def main() -> None:
-    load_dotenv()
-
-    config_dir = Path(os.getenv("CONFIG_DIR", "config"))
-    config = load_config(config_dir)
-
-    from simstealth.persistence.database import init_db
-    init_db()
-
-    if not config.policy.schedule.enabled:
-        logger.info("Schedule disabled in config — running once immediately")
-        asyncio.run(run_pipeline(config))
-        return
-
+async def _run_scheduler(config: AppConfig) -> None:
+    """Start the AsyncIOScheduler inside a running event loop."""
     tz = ZoneInfo(config.policy.schedule.timezone)
     scheduler = AsyncIOScheduler()
     trigger = CronTrigger.from_crontab(config.policy.schedule.cron, timezone=tz)
@@ -159,10 +175,32 @@ def main() -> None:
     )
 
     try:
-        asyncio.get_event_loop().run_forever()
+        await asyncio.Event().wait()  # block until KeyboardInterrupt
     except (KeyboardInterrupt, SystemExit):
+        pass
+    finally:
         logger.info("Shutting down scheduler")
         scheduler.shutdown()
+
+
+def main() -> None:
+    import sys
+    run_now = "--now" in sys.argv
+
+    load_dotenv()
+
+    config_dir = Path(os.getenv("CONFIG_DIR", "config"))
+    config = load_config(config_dir)
+
+    from simstealth.persistence.database import init_db
+    init_db()
+
+    if run_now or not config.policy.schedule.enabled:
+        logger.info("Running pipeline immediately")
+        asyncio.run(run_pipeline(config))
+        return
+
+    asyncio.run(_run_scheduler(config))
 
 
 if __name__ == "__main__":

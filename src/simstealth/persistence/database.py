@@ -23,6 +23,7 @@ from simstealth.persistence.models import (
     Base,
     EvidenceORM,
     FirmMatchORM,
+    PortfolioSeenORM,
     ReportEntryORM,
     ReportRunORM,
     StartupORM,
@@ -163,6 +164,41 @@ def update_report_path(session: Session, run_id: str, html_path: str) -> None:
     run = session.get(ReportRunORM, run_id)
     if run:
         run.html_report_path = html_path
+
+
+def has_prior_runs(session: Session) -> bool:
+    """True if at least one pipeline run has completed before."""
+    from sqlalchemy import func
+    return (session.execute(select(func.count(ReportRunORM.id))).scalar() or 0) > 0
+
+
+def load_seen_portfolio(session: Session) -> set[tuple[str, str]]:
+    """Return set of (firm_name, canonical_name) already seen on portfolio pages."""
+    rows = session.execute(
+        select(PortfolioSeenORM.firm_name, PortfolioSeenORM.canonical_name)
+    ).all()
+    return {(r.firm_name, r.canonical_name) for r in rows}
+
+
+def mark_portfolio_seen(
+    session: Session,
+    entries: list[tuple[str, str, str, datetime]],
+) -> None:
+    """Upsert portfolio company entries. entries = [(firm_name, canonical_name, display_name, first_seen_at)]."""
+    for firm_name, canonical_name, display_name, first_seen_at in entries:
+        exists = session.execute(
+            select(PortfolioSeenORM).filter_by(
+                firm_name=firm_name, canonical_name=canonical_name
+            )
+        ).first()
+        if not exists:
+            session.add(PortfolioSeenORM(
+                id=str(uuid4()),
+                firm_name=firm_name,
+                canonical_name=canonical_name,
+                display_name=display_name,
+                first_seen_at=first_seen_at,
+            ))
 
 
 def save_alert_event(

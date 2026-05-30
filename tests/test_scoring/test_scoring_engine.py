@@ -23,13 +23,13 @@ def demo_config(config: AppConfig) -> AppConfig:
 
 @pytest.mark.asyncio
 async def test_full_pipeline_with_mock_data(demo_config: AppConfig) -> None:
-    candidates, _ = await run_ingestion(demo_config)
+    candidates, *_ = await run_ingestion(demo_config)
     assert len(candidates) > 0
 
 
 @pytest.mark.asyncio
 async def test_scoring_produces_results(demo_config: AppConfig) -> None:
-    candidates, _ = await run_ingestion(demo_config)
+    candidates, *_ = await run_ingestion(demo_config)
     # Disable LLM for test
     with patch.dict("os.environ", {}, clear=False):
         import os
@@ -42,7 +42,7 @@ async def test_scoring_produces_results(demo_config: AppConfig) -> None:
 @pytest.mark.asyncio
 async def test_overlap_detected(demo_config: AppConfig) -> None:
     """NeuralFab should appear in overlap section (matches both populations)."""
-    candidates, _ = await run_ingestion(demo_config)
+    candidates, *_ = await run_ingestion(demo_config)
     with patch.dict("os.environ", {}, clear=False):
         import os
         os.environ.pop("ANTHROPIC_API_KEY", None)
@@ -55,7 +55,7 @@ async def test_overlap_detected(demo_config: AppConfig) -> None:
 
 @pytest.mark.asyncio
 async def test_scores_are_bounded(demo_config: AppConfig) -> None:
-    candidates, _ = await run_ingestion(demo_config)
+    candidates, *_ = await run_ingestion(demo_config)
     with patch.dict("os.environ", {}, clear=False):
         import os
         os.environ.pop("ANTHROPIC_API_KEY", None)
@@ -72,7 +72,7 @@ async def test_scores_are_bounded(demo_config: AppConfig) -> None:
 @pytest.mark.asyncio
 async def test_max_items_cap_respected(demo_config: AppConfig) -> None:
     demo_config.policy.report.max_items = 2
-    candidates, _ = await run_ingestion(demo_config)
+    candidates, *_ = await run_ingestion(demo_config)
     with patch.dict("os.environ", {}, clear=False):
         import os
         os.environ.pop("ANTHROPIC_API_KEY", None)

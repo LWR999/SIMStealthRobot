@@ -116,3 +116,18 @@ class AlertEventORM(Base):
     action_priority_score: Mapped[float | None] = mapped_column(Float)
     fired_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     email_sent: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+
+class PortfolioSeenORM(Base):
+    """Tracks every company ever seen on a VC portfolio page.
+
+    New entrants (not seen on a prior run) are surfaced as same_day_3p candidates,
+    catching announcements like a Series A with a tracked firm on announcement day.
+    """
+    __tablename__ = "portfolio_seen"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    firm_name: Mapped[str] = mapped_column(Text, nullable=False, index=True)
+    canonical_name: Mapped[str] = mapped_column(Text, nullable=False, index=True)
+    display_name: Mapped[str] = mapped_column(Text, nullable=False)
+    first_seen_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)

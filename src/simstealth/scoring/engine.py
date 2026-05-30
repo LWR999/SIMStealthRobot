@@ -33,10 +33,10 @@ _TIER_MATCH_SCORES = {
 }
 
 _STAGE_KEYWORDS = {
-    "pre-seed": 0.9, "pre seed": 0.9, "pre_seed": 0.9,
-    "seed": 0.8, "raising": 0.7, "angel": 0.8,
-    "series a": 0.6, "series_a": 0.6,
-    "stealth": 0.7, "undisclosed": 0.65,
+    "pre-seed": 1.0, "pre seed": 1.0, "pre_seed": 1.0,
+    "seed": 0.95, "angel": 0.9,
+    "raising": 0.75, "stealth": 0.75, "undisclosed": 0.70,
+    "series a": 0.65, "series_a": 0.65,
 }
 
 _STEALTH_KEYWORDS = [
