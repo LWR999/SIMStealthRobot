@@ -61,11 +61,9 @@ async def run_pipeline(config: AppConfig) -> None:
     if is_first_run:
         # Seed the portfolio_seen table but don't surface anything as "new"
         with get_session() as session:
-            from datetime import datetime, timezone
             from simstealth.entity.deduplicator import normalize_name
-            now = datetime.now(timezone.utc)
             entries = [
-                (s.raw_metadata.get("firm_name", ""), normalize_name(s.startup_name), s.startup_name, now)
+                (s.raw_metadata.get("firm_name", ""), normalize_name(s.startup_name), s.startup_name, run_at)
                 for s in unseen_portfolio
             ]
             mark_portfolio_seen(session, entries)
