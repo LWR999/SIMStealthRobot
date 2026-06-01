@@ -47,6 +47,7 @@ intake:
     report_ready: 0.60
     intake_ready: 0.85
 
-signal_lookback_days: 7   # only ingest signals from the last N days; keeps the report fresh
+signal_lookback_days: 7   # RSS / arXiv / S2 / LinkedIn: only ingest signals from the last N days
+ch_lookback_days: 30      # Companies House: longer window — UK companies register weeks before operating
 
 demo_mode: false   # set true to use mock data only (no live API calls)

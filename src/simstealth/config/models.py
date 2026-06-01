@@ -139,6 +139,7 @@ class PolicyConfig(BaseModel):
     alerts: AlertsConfig = Field(default_factory=AlertsConfig)
     intake: IntakeConfig = Field(default_factory=IntakeConfig)
     signal_lookback_days: int = 7
+    ch_lookback_days: int = 30
     demo_mode: bool = False
 
 

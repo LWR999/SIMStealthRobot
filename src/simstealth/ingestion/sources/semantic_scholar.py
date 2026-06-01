@@ -139,17 +139,39 @@ class SemanticScholarAdapter(SourceAdapter):
             return resp.json().get("data", [])
         return []
 
+    # Email domains and intro patterns in abstracts (same as arXiv fallback)
+    _EMAIL_RE = re.compile(
+        r"[\w.+-]+@([\w-]+\.(?:ai|io|tech|co|com|xyz|run|dev))\b",
+        re.IGNORECASE,
+    )
+    _INTRO_RE = re.compile(
+        r"(?:we\s+at|from|at|introduced\s+by)\s+([A-Z][A-Za-z0-9\s\-\.]{2,30}?)[\s,\.]",
+    )
+
     def _paper_to_signal(self, paper: dict) -> RawSignal | None:
         title = paper.get("title") or ""
         abstract = paper.get("abstract") or ""
         pub_date = paper.get("publicationDate") or ""
 
-        # Collect company-like affiliations from all authors
+        # Path 1: author affiliation metadata (often empty in S2 bulk search)
         company_affiliations: list[str] = []
         for author in paper.get("authors") or []:
             for aff in author.get("affiliations") or []:
                 if aff and _COMPANY_RE.search(aff) and not _ACADEMIC_RE.search(aff):
                     company_affiliations.append(aff)
+
+        # Path 2: abstract text — email domains and intro company mentions
+        if not company_affiliations and abstract:
+            for m in self._EMAIL_RE.finditer(abstract):
+                domain = m.group(1)
+                if not _ACADEMIC_RE.search(domain):
+                    company_affiliations.append(domain)
+            for m in self._INTRO_RE.finditer(abstract):
+                candidate = m.group(1).strip()
+                if (len(candidate) >= 3
+                        and _COMPANY_RE.search(candidate)
+                        and not _ACADEMIC_RE.search(candidate)):
+                    company_affiliations.append(candidate)
 
         if not company_affiliations:
             return None

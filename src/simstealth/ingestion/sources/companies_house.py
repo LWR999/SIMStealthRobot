@@ -58,7 +58,7 @@ class CompaniesHouseAdapter(SourceAdapter):
         signals: list[RawSignal] = []
         now = datetime.now(timezone.utc)
 
-        lookback_days = config.policy.signal_lookback_days
+        lookback_days = config.policy.ch_lookback_days
         for sic in _TARGET_SIC_CODES:
             try:
                 results = await self._search_by_sic(client, sic, lookback_days)

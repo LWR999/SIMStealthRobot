@@ -176,7 +176,9 @@ class ScoringEngine:
 
     def _extract_features(self, candidate: StartupCandidate) -> FeatureVector:
         fv = FeatureVector()
-        text = candidate.all_text()
+        # Include the company name itself — for CH candidates the name IS the signal
+        # ("NeuroSynth AI Ltd" has no keywords in its sparse snippet)
+        text = candidate.name + " " + candidate.all_text()
 
         fv.firm_tier_match = self._score_firm_tier_match(candidate)
         fv.matched_firm_tier = (
