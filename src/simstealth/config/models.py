@@ -234,6 +234,7 @@ class FeedSource(BaseModel):
     signal_types: list[str] = []
     enabled: bool = True
     notes: str = ""
+    firm_name: str = ""  # populated for vc_blog feeds; used to attach firm match to signals
 
 
 class VCBlogSource(BaseModel):

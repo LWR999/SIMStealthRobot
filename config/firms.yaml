@@ -48,8 +48,8 @@ tiers:
         aliases: ["Balderton"]
         focus: ["software", "deeptech", "AI/ML", "fintech", "health"]
         geographies: ["Europe", "UK"]
-        portfolio_url: "https://www.balderton.com/portfolio/"
-        notes: ""
+        portfolio_url: "https://www.balderton.com/companies/"
+        notes: "Portfolio page is JS-rendered; primary signal via news feed"
 
       - name: "Accel"
         aliases: []

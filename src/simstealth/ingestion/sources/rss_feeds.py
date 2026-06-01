@@ -105,6 +105,21 @@ class RSSFeedAdapter(SourceAdapter):
         visibility = _VISIBILITY_MAP.get(feed_source.source_class, SourceVisibility.obscure_public)
         snippet = f'{title}. {summary[:300].strip()}'
 
+        # vc_blog posts announce deals that are already public → same_day_3p not pre_3p
+        is_portfolio_source = feed_source.source_class == "portfolio"
+        reporting_advantage = (
+            ReportingAdvantage.same_day_3p if is_portfolio_source else ReportingAdvantage.pre_3p
+        )
+        major_3p = Major3PPresence.same_day if is_portfolio_source else Major3PPresence.none
+
+        raw_metadata: dict = {
+            "feed_id": feed_source.id,
+            "feed_signal_types": feed_source.signal_types,
+            "raw_title": title,
+        }
+        if feed_source.firm_name:
+            raw_metadata["firm_name"] = feed_source.firm_name
+
         return RawSignal(
             startup_name=startup_name,
             snippet=snippet,
@@ -115,25 +130,22 @@ class RSSFeedAdapter(SourceAdapter):
             source_name=feed_source.label,
             observed_at=observed_at,
             source_visibility=visibility,
-            major_3p_presence=Major3PPresence.none,
-            reporting_advantage=ReportingAdvantage.pre_3p,
-            raw_metadata={
-                "feed_id": feed_source.id,
-                "feed_signal_types": feed_source.signal_types,
-                "raw_title": title,
-            },
+            major_3p_presence=major_3p,
+            reporting_advantage=reporting_advantage,
+            raw_metadata=raw_metadata,
         )
 
     def _extract_startup_name(self, title: str, summary: str) -> str | None:
         """Heuristic: return first capitalized token sequence before a verb keyword."""
         import re
         # Pattern: "CompanyName raises $Xm" or "CompanyName launches..."
+        # re.IGNORECASE so "Raises" matches as well as "raises"
         patterns = [
             r"^([A-Z][A-Za-z0-9\s\-\.]{2,40}?)\s+(?:raises?|launches?|announces?|unveils?|closes?|secures?|backs?)",
             r"^([A-Z][A-Za-z0-9\s\-\.]{2,40}?),?\s+(?:a|an|the)\s+\w+\s+startup",
         ]
         for pattern in patterns:
-            m = re.match(pattern, title.strip())
+            m = re.match(pattern, title.strip(), re.IGNORECASE)
             if m:
                 candidate = m.group(1).strip()
                 if 3 <= len(candidate) <= 50:
@@ -149,4 +161,5 @@ def _vc_blog_to_feed(blog) -> FeedSource:
         source_class=blog.source_class,
         signal_types=[],
         enabled=blog.enabled,
+        firm_name=blog.firm_name,
     )
