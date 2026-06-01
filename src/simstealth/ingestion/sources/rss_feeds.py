@@ -5,7 +5,7 @@ Reads enabled feeds from sources.yaml and scans entries for startup signals.
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import feedparser
 import httpx
@@ -51,11 +51,12 @@ class RSSFeedAdapter(SourceAdapter):
         all_feeds = list(config.sources.enabled_feeds()) + [
             _vc_blog_to_feed(b) for b in config.sources.enabled_vc_blogs()
         ]
+        max_age_days = config.policy.signal_lookback_days
 
         signals: list[RawSignal] = []
         for feed_source in all_feeds:
             try:
-                feed_signals = await self._fetch_feed(feed_source, client)
+                feed_signals = await self._fetch_feed(feed_source, client, max_age_days)
                 signals.extend(feed_signals)
             except Exception as exc:
                 logger.warning("RSS feed %s failed: %s", feed_source.id, exc)
@@ -64,7 +65,7 @@ class RSSFeedAdapter(SourceAdapter):
         return signals
 
     async def _fetch_feed(
-        self, feed_source: FeedSource, client: httpx.AsyncClient
+        self, feed_source: FeedSource, client: httpx.AsyncClient, max_age_days: int = 7
     ) -> list[RawSignal]:
         resp = await client.get(feed_source.url, timeout=15.0, follow_redirects=True)
         if resp.status_code >= 400:
@@ -75,16 +76,33 @@ class RSSFeedAdapter(SourceAdapter):
         signals: list[RawSignal] = []
 
         for entry in parsed.entries[:30]:  # Cap per-feed processing
-            signal = self._entry_to_signal(entry, feed_source)
+            signal = self._entry_to_signal(entry, feed_source, max_age_days)
             if signal:
                 signals.append(signal)
 
         return signals
 
-    def _entry_to_signal(self, entry: feedparser.FeedParserDict, feed_source: FeedSource) -> RawSignal | None:
+    def _entry_to_signal(
+        self,
+        entry: feedparser.FeedParserDict,
+        feed_source: FeedSource,
+        max_age_days: int = 7,
+    ) -> RawSignal | None:
         title = getattr(entry, "title", "") or ""
         summary = getattr(entry, "summary", "") or ""
         link = getattr(entry, "link", "") or ""
+
+        published = getattr(entry, "published_parsed", None)
+        if published:
+            import time as _time
+            observed_at = datetime.fromtimestamp(_time.mktime(published), tz=timezone.utc)
+        else:
+            observed_at = datetime.now(timezone.utc)
+
+        # Drop entries older than the lookback window
+        cutoff = datetime.now(timezone.utc) - timedelta(days=max_age_days)
+        if observed_at < cutoff:
+            return None
 
         combined = (title + " " + summary).lower()
         if not any(kw in combined for kw in _SIGNAL_KEYWORDS):
@@ -94,13 +112,6 @@ class RSSFeedAdapter(SourceAdapter):
         startup_name = self._extract_startup_name(title, summary)
         if not startup_name:
             return None
-
-        published = getattr(entry, "published_parsed", None)
-        if published:
-            import time as _time
-            observed_at = datetime.fromtimestamp(_time.mktime(published), tz=timezone.utc)
-        else:
-            observed_at = datetime.now(timezone.utc)
 
         visibility = _VISIBILITY_MAP.get(feed_source.source_class, SourceVisibility.obscure_public)
         snippet = f'{title}. {summary[:300].strip()}'

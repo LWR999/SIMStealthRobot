@@ -1,11 +1,20 @@
 """arXiv API adapter. IMPLEMENTED — no API key required.
 
-Searches for recent papers in AI/ML/robotics categories where at least one
-author lists a non-academic affiliation, signalling researcher → entrepreneur
-transition or academic-industry collaboration.
+Searches recent AI/ML/robotics papers for company-affiliated authors:
+researchers who have left academia to found or join a startup, evidenced by
+a non-academic affiliation in the paper metadata or abstract.
+
+Two detection paths:
+  1. Affiliation metadata: author.affiliation field in the Atom feed
+  2. Abstract fallback: company name in abstract email domains or explicit mentions
+     (for the majority of papers where affiliation metadata is absent)
+
+Rate limit: arXiv rate-limits rapid requests. Categories are queried
+sequentially with a short pause between them.
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 import xml.etree.ElementTree as ET
@@ -31,22 +40,35 @@ _NS = {"atom": "http://www.w3.org/2005/Atom", "arxiv": "http://arxiv.org/schemas
 
 _CATEGORIES = ["cs.LG", "cs.AI", "cs.RO", "cs.CV", "cs.NE", "cs.CL", "eess.SY"]
 
-# Affiliation keywords that suggest a company rather than a university
-_COMPANY_SIGNALS = [
-    r"\b(?:inc|ltd|llc|corp|gmbh|sas|plc)\b",
-    r"\blab(?:s|oratories?)?\b(?!\s+(?:of|at|university|college|institute))",
-    r"\btechnolog(?:y|ies)\b",
-    r"\bai\b(?!\s+(?:lab|center|institute|group|department))",
-    r"\brobotic(?:s)?\b",
-]
-_COMPANY_RE = re.compile("|".join(_COMPANY_SIGNALS), re.IGNORECASE)
+# Affiliation looks like a company (not a university)
+_COMPANY_SIGNALS = re.compile(
+    r"\b(?:inc|ltd|llc|corp|gmbh|sas|plc|s\.a\.|b\.v\.)\b"
+    r"|\btechnolog(?:y|ies)\b"
+    r"|\blab(?:s|oratories?)?\b(?!\s+(?:of|at|university|college|institute))"
+    r"|\bai\b(?!\s+(?:lab|center|institute|group|department|research))"
+    r"|\brobotic(?:s)?\b",
+    re.IGNORECASE,
+)
 
-# Known academic institution patterns to exclude
-_ACADEMIC_RE = re.compile(
+# Definitely academic — exclude these
+_ACADEMIC_SIGNALS = re.compile(
     r"\b(?:university|universit[äéè]|college|institute|school|department|faculty|"
     r"inria|cnrs|mpii|mpi|ntu|eth|epfl|mit|stanford|oxford|cambridge|"
-    r"deepmind|google brain|microsoft research|meta ai|openai|anthropic)\b",
+    r"deepmind|google\s*brain|microsoft\s*research|meta\s*(?:ai|research)|"
+    r"openai|anthropic|allen\s*institute)\b",
     re.IGNORECASE,
+)
+
+# Email domain patterns in abstracts that suggest a company
+# Matches foo@company.ai, foo@company.io etc. (not .edu, .ac.xx)
+_EMAIL_RE = re.compile(
+    r"[\w.+-]+@([\w-]+\.(?:ai|io|tech|co|com|xyz|run|dev))\b",
+    re.IGNORECASE,
+)
+
+# "We at Foo" / "Foo is a startup" patterns in abstracts
+_INTRO_RE = re.compile(
+    r"(?:we\s+at|from|at|introduced\s+by)\s+([A-Z][A-Za-z0-9\s\-\.]{2,30}?)[\s,\.]",
 )
 
 
@@ -57,13 +79,16 @@ class ArxivAdapter(SourceAdapter):
 
     async def fetch(self, config: AppConfig, client: httpx.AsyncClient) -> list[RawSignal]:
         signals: list[RawSignal] = []
-        search_date = (datetime.now(timezone.utc) - timedelta(days=7)).strftime("%Y%m%d")
+        lookback_days = config.policy.signal_lookback_days
+        search_date = (datetime.now(timezone.utc) - timedelta(days=lookback_days)).strftime("%Y%m%d")
 
-        for category in _CATEGORIES:
+        for i, category in enumerate(_CATEGORIES):
+            if i > 0:
+                await asyncio.sleep(1.5)  # stay well within arXiv rate limits
             try:
                 entries = await self._query_category(client, category, search_date)
                 for entry in entries:
-                    signal = self._entry_to_signal(entry, config)
+                    signal = self._entry_to_signal(entry)
                     if signal:
                         signals.append(signal)
             except Exception as exc:
@@ -83,12 +108,20 @@ class ArxivAdapter(SourceAdapter):
             "sortOrder": "descending",
         }
         url = f"{_API_BASE}?{urlencode(params)}"
-        resp = await client.get(url, timeout=20.0)
-        resp.raise_for_status()
-        root = ET.fromstring(resp.text)
-        return root.findall("atom:entry", _NS)
+        for attempt in range(3):
+            resp = await client.get(url, timeout=30.0)
+            if resp.status_code == 429:
+                wait = 10 * (attempt + 1)
+                logger.warning("arXiv rate limited on %s — waiting %ds", category, wait)
+                await asyncio.sleep(wait)
+                continue
+            resp.raise_for_status()
+            root = ET.fromstring(resp.text)
+            return root.findall("atom:entry", _NS)
+        logger.warning("arXiv %s: gave up after 3 rate-limit retries", category)
+        return []
 
-    def _entry_to_signal(self, entry: ET.Element, config: AppConfig) -> RawSignal | None:
+    def _entry_to_signal(self, entry: ET.Element) -> RawSignal | None:
         title_el = entry.find("atom:title", _NS)
         summary_el = entry.find("atom:summary", _NS)
         id_el = entry.find("atom:id", _NS)
@@ -97,38 +130,35 @@ class ArxivAdapter(SourceAdapter):
             return None
 
         title = (title_el.text or "").strip()
-        summary = (summary_el.text or "").strip()[:500]
+        abstract = (summary_el.text or "").strip() if summary_el is not None else ""
         arxiv_url = (id_el.text or "").strip()
 
-        # Collect all author affiliations
-        affiliations: list[str] = []
-        for author in entry.findall("atom:author", _NS):
-            aff_el = author.find("arxiv:affiliation", _NS)
-            if aff_el is not None and aff_el.text:
-                affiliations.append(aff_el.text.strip())
+        # Path 1: explicit affiliation metadata
+        company_affiliations = self._affiliations_from_metadata(entry)
 
-        # Look for company-like affiliations
-        company_affiliations = [
-            a for a in affiliations
-            if _COMPANY_RE.search(a) and not _ACADEMIC_RE.search(a)
-        ]
+        # Path 2: abstract text — email domains and intro patterns
+        if not company_affiliations:
+            company_affiliations = self._affiliations_from_abstract(abstract)
 
         if not company_affiliations:
             return None
 
         company_name = self._best_company_name(company_affiliations)
+
         published_el = entry.find("atom:published", _NS)
         observed_at = datetime.now(timezone.utc)
         if published_el is not None and published_el.text:
             try:
-                observed_at = datetime.fromisoformat(published_el.text.replace("Z", "+00:00"))
+                observed_at = datetime.fromisoformat(
+                    published_el.text.replace("Z", "+00:00")
+                )
             except ValueError:
                 pass
 
         snippet = (
-            f'Paper "{title}" ({summary[:200]}...) '
-            f"has author(s) affiliated with: {', '.join(company_affiliations[:3])}. "
-            f"Suggests researcher-to-entrepreneur transition or academic-industry spinout."
+            f'arXiv: "{title}". '
+            f'{abstract[:250].strip()}... '
+            f"Author affiliation(s): {', '.join(company_affiliations[:3])}."
         )
 
         return RawSignal(
@@ -143,16 +173,46 @@ class ArxivAdapter(SourceAdapter):
             reporting_advantage=ReportingAdvantage.pre_3p,
             raw_metadata={
                 "arxiv_title": title,
-                "affiliations": affiliations,
-                "company_affiliations": company_affiliations,
+                "affiliations": company_affiliations,
             },
         )
 
+    def _affiliations_from_metadata(self, entry: ET.Element) -> list[str]:
+        """Extract company-like affiliations from Atom feed author metadata."""
+        affiliations: list[str] = []
+        for author in entry.findall("atom:author", _NS):
+            aff_el = author.find("arxiv:affiliation", _NS)
+            if aff_el is not None and aff_el.text:
+                aff = aff_el.text.strip()
+                if _COMPANY_SIGNALS.search(aff) and not _ACADEMIC_SIGNALS.search(aff):
+                    affiliations.append(aff)
+        return affiliations
+
+    def _affiliations_from_abstract(self, abstract: str) -> list[str]:
+        """Fall back to scanning abstract for company email domains and mentions."""
+        found: list[str] = []
+
+        # Company email domains (e.g. author@spinout.ai)
+        for m in _EMAIL_RE.finditer(abstract):
+            domain = m.group(1)
+            if not _ACADEMIC_SIGNALS.search(domain):
+                found.append(domain)
+
+        # Explicit company intro patterns
+        for m in _INTRO_RE.finditer(abstract):
+            candidate = m.group(1).strip()
+            if (
+                len(candidate) >= 3
+                and _COMPANY_SIGNALS.search(candidate)
+                and not _ACADEMIC_SIGNALS.search(candidate)
+            ):
+                found.append(candidate)
+
+        return found
+
     def _best_company_name(self, affiliations: list[str]) -> str:
-        """Extract the most plausible company name from an affiliation string."""
         for aff in affiliations:
-            # Strip academic qualifiers and return cleaned affiliation
-            cleaned = re.sub(r",.*", "", aff).strip()  # Take first comma-separated part
+            cleaned = re.sub(r",.*", "", aff).strip()
             if len(cleaned) > 3:
                 return cleaned
         return affiliations[0]

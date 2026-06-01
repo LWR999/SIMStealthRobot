@@ -175,6 +175,55 @@ rss_feeds:
     signal_types: ["adjacent", "ai_ml_training"]
     enabled: false   # high volume; enable if needed
 
+  # ── Esoteric / pre-announcement sources ──────────────────────────────────────
+  - id: papers_with_code
+    url: "https://paperswithcode.com/rss"
+    label: "Papers With Code"
+    source_class: "publication"
+    signal_types: ["ai_ml_training", "physical_ai_robotics", "vertical_ai_inference"]
+    enabled: true
+    notes: "New paper+code releases — company affiliations often appear before funding announcements"
+
+  - id: interconnects
+    url: "https://www.interconnects.ai/feed"
+    label: "Interconnects (Nathan Lambert)"
+    source_class: "newsletter"
+    signal_types: ["ai_ml_training", "vertical_ai_inference"]
+    enabled: true
+    notes: "Deep AI research commentary; tracks emerging companies before mainstream coverage"
+
+  - id: turing_news
+    url: "https://www.turing.ac.uk/news/rss.xml"
+    label: "Alan Turing Institute News"
+    source_class: "grant"
+    signal_types: ["ai_ml_training", "adjacent", "uk_vc_deal"]
+    enabled: true
+    notes: "Pre-3P: Turing institute partnerships and spinouts are early commercialisation signals"
+
+  - id: nesta_tech
+    url: "https://www.nesta.org.uk/feed/latest/"
+    label: "Nesta"
+    source_class: "newsletter"
+    signal_types: ["uk_vc_deal", "adjacent"]
+    enabled: true
+    notes: "UK innovation — early-stage company mentions often pre-3P"
+
+  - id: ef_blog
+    url: "https://www.joinef.com/news/rss/"
+    label: "Entrepreneur First"
+    source_class: "newsletter"
+    signal_types: ["uk_vc_deal", "ai_ml_training", "physical_ai_robotics"]
+    enabled: true
+    notes: "EF cohort companies — often only weeks old when first mentioned"
+
+  - id: hn_whoishiring
+    url: "https://hnrss.org/ask?q=who+is+hiring&count=5"
+    label: "HN: Who Is Hiring"
+    source_class: "web"
+    signal_types: ["ai_ml_training", "vertical_ai_inference", "adjacent"]
+    enabled: true
+    notes: "Monthly Ask HN hiring thread — stealth companies often post here before any announcement"
+
 # ── VC firm blogs (supplements the portfolio page scraper) ────────────────
 # These cover general market commentary and sometimes announce deals early.
 vc_blogs:

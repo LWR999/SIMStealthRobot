@@ -138,6 +138,7 @@ class PolicyConfig(BaseModel):
     visibility: VisibilityConfig = Field(default_factory=VisibilityConfig)
     alerts: AlertsConfig = Field(default_factory=AlertsConfig)
     intake: IntakeConfig = Field(default_factory=IntakeConfig)
+    signal_lookback_days: int = 7
     demo_mode: bool = False
 
 

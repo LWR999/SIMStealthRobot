@@ -58,9 +58,10 @@ class CompaniesHouseAdapter(SourceAdapter):
         signals: list[RawSignal] = []
         now = datetime.now(timezone.utc)
 
+        lookback_days = config.policy.signal_lookback_days
         for sic in _TARGET_SIC_CODES:
             try:
-                results = await self._search_by_sic(client, sic)
+                results = await self._search_by_sic(client, sic, lookback_days)
                 for company in results:
                     snippet = self._build_snippet(company)
                     signals.append(RawSignal(
@@ -87,13 +88,10 @@ class CompaniesHouseAdapter(SourceAdapter):
         logger.info("Companies House: fetched %d signals", len(signals))
         return signals
 
-    async def _search_by_sic(self, client: httpx.AsyncClient, sic_code: str) -> list[dict]:
-        """Search for recently incorporated companies with the given SIC code.
-
-        Only returns companies incorporated within the lookback window (default 180 days).
-        Companies older than this are likely already indexed in PitchBook/Crunchbase.
-        """
-        lookback_days = 180
+    async def _search_by_sic(
+        self, client: httpx.AsyncClient, sic_code: str, lookback_days: int
+    ) -> list[dict]:
+        """Search for recently incorporated companies with the given SIC code."""
         incorporated_from = (datetime.now(timezone.utc) - timedelta(days=lookback_days)).strftime("%Y-%m-%d")
         params = {
             "q": "*",

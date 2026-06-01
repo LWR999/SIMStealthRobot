@@ -47,4 +47,6 @@ intake:
     report_ready: 0.60
     intake_ready: 0.85
 
+signal_lookback_days: 7   # only ingest signals from the last N days; keeps the report fresh
+
 demo_mode: false   # set true to use mock data only (no live API calls)
