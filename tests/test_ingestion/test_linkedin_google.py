@@ -113,20 +113,12 @@ class TestExtractPrevEmployer:
 # ── enabled property ──────────────────────────────────────────────────────────
 
 class TestEnabled:
-    def test_disabled_without_keys(self, monkeypatch):
-        monkeypatch.delenv("GOOGLE_NEWS_API_KEY", raising=False)
-        monkeypatch.delenv("GOOGLE_NEWS_CSE_ID", raising=False)
+    def test_disabled_without_key(self, monkeypatch):
+        monkeypatch.delenv("BRAVE_SEARCH_API_KEY", raising=False)
         a = LinkedInGoogleAdapter()
         assert a.enabled is False
 
-    def test_disabled_with_only_api_key(self, monkeypatch):
-        monkeypatch.setenv("GOOGLE_NEWS_API_KEY", "somekey")
-        monkeypatch.delenv("GOOGLE_NEWS_CSE_ID", raising=False)
-        a = LinkedInGoogleAdapter()
-        assert a.enabled is False
-
-    def test_enabled_with_both_keys(self, monkeypatch):
-        monkeypatch.setenv("GOOGLE_NEWS_API_KEY", "somekey")
-        monkeypatch.setenv("GOOGLE_NEWS_CSE_ID", "somecse")
+    def test_enabled_with_key(self, monkeypatch):
+        monkeypatch.setenv("BRAVE_SEARCH_API_KEY", "somekey")
         a = LinkedInGoogleAdapter()
         assert a.enabled is True

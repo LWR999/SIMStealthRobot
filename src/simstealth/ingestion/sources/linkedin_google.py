@@ -1,20 +1,13 @@
-"""LinkedIn founder-signal adapter via Google Custom Search.
+"""LinkedIn founder-signal adapter via Brave Search API.
 
-Dorls LinkedIn profiles through Google to surface stealth founders —
+Searches LinkedIn profiles through Brave to surface stealth founders —
 people who recently left top AI labs or universities to start something
 that hasn't yet appeared in PitchBook/Crunchbase.
 
 Setup:
-  Shares credentials with GoogleNewsAdapter:
-    GOOGLE_NEWS_API_KEY  — Custom Search JSON API key
-    GOOGLE_NEWS_CSE_ID   — Custom Search Engine ID
-  The CSE must have "Search the entire web" enabled (not restricted to specific
-  sites) so that site:linkedin.com queries work correctly.
+  BRAVE_SEARCH_API_KEY — free tier at api.search.brave.com (2,000 queries/month)
 
-  Register at: https://programmablesearch.google.com/
-  API key at:  https://console.cloud.google.com/ → APIs → Custom Search JSON API
-
-Free tier: 100 queries/day. This adapter uses up to 8 queries per run (40 results max).
+Free tier: 2,000 queries/month. This adapter uses up to 8 queries per run.
 """
 from __future__ import annotations
 
@@ -37,9 +30,9 @@ from simstealth.ingestion.base import SourceAdapter
 
 logger = logging.getLogger(__name__)
 
-_CSE_ENDPOINT = "https://www.googleapis.com/customsearch/v1"
+_BRAVE_ENDPOINT = "https://api.search.brave.com/res/v1/web/search"
 
-# 8 queries × 5 results = up to 40 signals, well within the 100/day free tier.
+# 8 queries × 5 results = up to 40 signals, well within the 2,000/month free tier.
 # Covers: UK spinout founders, ex-top-lab founders, stealth AI/robotics, research
 # commercialisation, new company pages, UK deep tech, semiconductor founders.
 _QUERIES: list[str] = [
@@ -134,23 +127,19 @@ _KNOWN_PREV_EMPLOYERS: list[str] = [
 
 class LinkedInGoogleAdapter(SourceAdapter):
     source_id = "linkedin_google"
-    source_name = "LinkedIn (via Google)"
+    source_name = "LinkedIn (via Brave)"
     source_class = "web"
 
     def __init__(self) -> None:
-        self._api_key = os.getenv("GOOGLE_NEWS_API_KEY", "")
-        self._cse_id = os.getenv("GOOGLE_NEWS_CSE_ID", "")
+        self._api_key = os.getenv("BRAVE_SEARCH_API_KEY", "")
 
     @property
     def enabled(self) -> bool:
-        return bool(self._api_key and self._cse_id)
+        return bool(self._api_key)
 
     async def fetch(self, config: AppConfig, client: httpx.AsyncClient) -> list[RawSignal]:
         if not self.enabled:
-            logger.info(
-                "LinkedIn/Google adapter disabled — "
-                "GOOGLE_NEWS_API_KEY / GOOGLE_NEWS_CSE_ID not set"
-            )
+            logger.info("LinkedIn/Brave adapter disabled — BRAVE_SEARCH_API_KEY not set")
             return []
 
         signals: list[RawSignal] = []
@@ -177,23 +166,28 @@ class LinkedInGoogleAdapter(SourceAdapter):
 
     async def _search(self, client: httpx.AsyncClient, query: str) -> list[dict]:
         resp = await client.get(
-            _CSE_ENDPOINT,
-            params={
-                "key": self._api_key,
-                "cx": self._cse_id,
-                "q": query,
-                "num": 5,
+            _BRAVE_ENDPOINT,
+            params={"q": query, "count": 5},
+            headers={
+                "X-Subscription-Token": self._api_key,
+                "Accept": "application/json",
             },
             timeout=15.0,
         )
         if resp.status_code == 429:
-            logger.warning("Google CSE rate limited — skipping remaining queries")
+            logger.warning("Brave Search rate limited — skipping remaining queries")
             return []
-        if resp.status_code == 403:
-            logger.warning("Google CSE quota exceeded or API key invalid (403)")
+        if resp.status_code == 401:
+            logger.warning("Brave Search API key invalid (401)")
             return []
         resp.raise_for_status()
-        return resp.json().get("items", [])
+        # Brave returns {"web": {"results": [{"title", "url", "description"}]}}
+        # Normalise to the same shape _parse_result expects
+        results = resp.json().get("web", {}).get("results", [])
+        return [
+            {"title": r.get("title", ""), "link": r.get("url", ""), "snippet": r.get("description", "")}
+            for r in results
+        ]
 
     def _parse_result(self, item: dict, now: datetime) -> RawSignal | None:
         title = item.get("title", "")
