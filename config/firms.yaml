@@ -79,6 +79,13 @@ tiers:
         portfolio_url: "https://www.gv.com/portfolio"
         notes: ""
 
+      - name: "Bessemer Venture Partners"
+        aliases: ["Bessemer", "BVP", "Bessemer EMEA"]
+        focus: ["AI/ML", "cloud", "security", "healthcare", "deeptech"]
+        geographies: ["US", "Europe", "Israel", "India"]
+        portfolio_url: "https://www.bvp.com/portfolio"
+        notes: "Major global fund with active EMEA presence"
+
   T1_covered:
     label: "Tier 1 Covered"
     alert_on_association: true
@@ -90,7 +97,19 @@ tiers:
         portfolio_url: "https://www.hoxtonventures.com/portfolio"
         notes: ""
 
-      # Add more T1_covered firms here
+      - name: "Air Street Capital"
+        aliases: ["Air Street"]
+        focus: ["AI/ML", "AI infrastructure", "research-led AI", "life sciences AI"]
+        geographies: ["UK", "Europe", "US"]
+        portfolio_url: "https://www.airstreet.com/portfolio"
+        notes: "Nathan Benaich; pre-seed to Series A; deep AI research thesis — high signal for Population B"
+
+      - name: "MMC Ventures"
+        aliases: ["MMC"]
+        focus: ["AI/ML", "enterprise software", "fintech", "deeptech"]
+        geographies: ["UK", "Europe"]
+        portfolio_url: "https://mmc.vc/portfolio"
+        notes: "London-based; publishes State of AI report; strong enterprise AI signal"
 
   T2_deeptech:
     label: "Tier 2 Deep Tech"
@@ -117,7 +136,33 @@ tiers:
         portfolio_url: "https://www.ipgroupplc.com/portfolio"
         notes: "UK spinout specialist"
 
-      # Add more T2_deeptech firms here
+      - name: "IQ Capital"
+        aliases: ["IQ Capital Partners"]
+        focus: ["deeptech", "AI/ML", "semiconductors", "robotics", "quantum"]
+        geographies: ["UK", "Europe"]
+        portfolio_url: "https://iqcapital.vc/portfolio"
+        notes: "Cambridge-based deep tech specialist; strong university spinout signal"
+
+      - name: "Oxford Science Enterprises"
+        aliases: ["OSE"]
+        focus: ["spinouts", "deeptech", "AI/ML", "life sciences", "quantum"]
+        geographies: ["UK"]
+        portfolio_url: "https://www.oxfordscienceenterprises.com/companies"
+        notes: "Oxford University commercialisation; key source for Population B research-led"
+
+      - name: "Eight Roads Ventures"
+        aliases: ["Eight Roads", "Eight Roads Europe"]
+        focus: ["deeptech", "AI/ML", "enterprise", "healthcare", "fintech"]
+        geographies: ["Europe", "UK", "US", "Asia"]
+        portfolio_url: "https://eightroads.com/portfolio"
+        notes: "Fidelity's VC arm; Europe team based in London"
+
+      - name: "Highland Europe"
+        aliases: ["Highland Capital Partners Europe", "Highland Capital Europe"]
+        focus: ["software", "AI/ML", "enterprise", "consumer"]
+        geographies: ["Europe", "UK"]
+        portfolio_url: "https://www.highland.eu/portfolio"
+        notes: "European arm of Highland Capital Partners"
 
   T2_covered:
     label: "Tier 2 Covered"
@@ -130,4 +175,44 @@ tiers:
         portfolio_url: "https://rtp.vc/portfolio/"
         notes: ""
 
-      # Add more T2_covered firms here
+      - name: "Hedosophia"
+        aliases: []
+        focus: ["technology", "AI/ML", "software", "consumer"]
+        geographies: ["UK", "Europe", "US"]
+        portfolio_url: ""
+        notes: "Ian Osborne; growth-stage tech fund; London"
+
+      - name: "Fabric Ventures"
+        aliases: ["Fabric"]
+        focus: ["web3", "deeptech", "AI/ML", "open networks"]
+        geographies: ["Europe", "UK"]
+        portfolio_url: "https://fabric.vc/portfolio"
+        notes: "London-based; open networks and decentralised infrastructure thesis"
+
+      - name: "Frog Capital"
+        aliases: ["Frog"]
+        focus: ["software", "AI/ML", "enterprise", "scale-up"]
+        geographies: ["Europe", "UK"]
+        portfolio_url: "https://www.frogcapital.com/portfolio"
+        notes: "European scale-up specialist; Series A/B"
+
+      - name: "Praetura Ventures"
+        aliases: ["Praetura"]
+        focus: ["software", "AI/ML", "enterprise", "deeptech"]
+        geographies: ["UK"]
+        portfolio_url: "https://praetura.co.uk/ventures/portfolio"
+        notes: "Manchester-based; Northern UK tech focus"
+
+      - name: "7percent Ventures"
+        aliases: ["7percent", "7%"]
+        focus: ["AI/ML", "software", "deeptech", "enterprise"]
+        geographies: ["UK", "Europe"]
+        portfolio_url: "https://www.7percent.vc/portfolio"
+        notes: "London seed-stage; early AI signal"
+
+      - name: "Cooper Parry"
+        aliases: ["Cooper Parry Data & AI", "CP"]
+        focus: ["AI/ML", "data", "enterprise technology"]
+        geographies: ["UK"]
+        portfolio_url: ""
+        notes: "Accountancy/advisory firm, not a VC — track for advisory client signals in Data & AI"
