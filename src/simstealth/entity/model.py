@@ -46,6 +46,7 @@ class ReportSection(str, Enum):
     overlap = "overlap"
     uk_vc = "uk_vc"
     research_led = "research_led"
+    potential_miss = "potential_miss"
 
 
 class IntakeFieldStatus(str, Enum):

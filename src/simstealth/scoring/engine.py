@@ -110,6 +110,7 @@ class ScoringEngine:
         #      (no point enriching companies we discovered solely from VC portfolio pages,
         #       since they're already post-3P and the LLM can't change that)
         all_scored: list[ScoredStartup] = []
+        potential_misses: list[ScoredStartup] = []
 
         for candidate in candidates:
             fv = self._extract_features(candidate)
@@ -155,6 +156,25 @@ class ScoringEngine:
                 for e in candidate.evidence
             )
             if not has_genuine_pre_3p:
+                # Route to potential_miss if we have a firm match + same_day signal:
+                # this was a real deal by a tracked firm that we didn't catch early.
+                has_same_day = any(
+                    e.reporting_advantage.value == "same_day_3p"
+                    for e in candidate.evidence
+                )
+                if candidate.firm_matches and has_same_day and len(potential_misses) < 5:
+                    potential_misses.append(ScoredStartup(
+                        candidate=candidate,
+                        feature_vector=fv,
+                        uk_vc_score=uk_vc_score,
+                        research_led_score=research_score,
+                        action_priority_score=action_score,
+                        intake_completeness_score=intake_score,
+                        intake_readiness=intake_readiness,
+                        reporting_advantage=_best_reporting_advantage(candidate),
+                        section=ReportSection.potential_miss,
+                        intake_draft={},
+                    ))
                 continue
 
             section = self._classify_section(is_uk_vc, is_research)
@@ -177,9 +197,17 @@ class ScoringEngine:
         all_scored.sort(key=lambda s: s.action_priority_score, reverse=True)
         result = all_scored[:max_items]
 
+        # Append potential misses after the ranked list (not counted in max_items)
+        if potential_misses:
+            logger.info(
+                "%d potential miss(es) detected — tracked firm deals with no pre-3P signal",
+                len(potential_misses),
+            )
+        result = result + potential_misses
+
         logger.info(
-            "Scoring complete: %d candidates → %d surfaced (mode=%s, threshold=%.2f)",
-            len(candidates), len(result), mode_name, threshold,
+            "Scoring complete: %d candidates → %d surfaced, %d potential misses (mode=%s, threshold=%.2f)",
+            len(candidates), len(all_scored[:max_items]), len(potential_misses), mode_name, threshold,
         )
         return result
 

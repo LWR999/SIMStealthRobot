@@ -73,9 +73,9 @@
       {# Section header #}
       <table width="100%" cellpadding="0" cellspacing="0">
         <tr>
-          <td style="background-color:{% if section.section.value == 'overlap' %}#4c1d95{% elif section.section.value == 'uk_vc' %}#1e3a5f{% else %}#14532d{% endif %};padding:14px 32px;border-radius:4px 4px 0 0;">
-            <p style="margin:0 0 2px 0;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:{% if section.section.value == 'overlap' %}#c4b5fd{% elif section.section.value == 'uk_vc' %}#93c5fd{% else %}#86efac{% endif %};">
-              {% if section.section.value == 'overlap' %}&#9670; {% elif section.section.value == 'uk_vc' %}&#9670; {% else %}&#9670; {% endif %}{{ section.cards|length }} startups
+          <td style="background-color:{% if section.section.value == 'overlap' %}#4c1d95{% elif section.section.value == 'uk_vc' %}#1e3a5f{% elif section.section.value == 'research_led' %}#14532d{% else %}#374151{% endif %};padding:14px 32px;border-radius:4px 4px 0 0;">
+            <p style="margin:0 0 2px 0;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:{% if section.section.value == 'overlap' %}#c4b5fd{% elif section.section.value == 'uk_vc' %}#93c5fd{% elif section.section.value == 'research_led' %}#86efac{% else %}#d1d5db{% endif %};">
+              {% if section.section.value == 'potential_miss' %}&#9651; {% else %}&#9670; {% endif %}{{ section.cards|length }} {% if section.section.value == 'potential_miss' %}deal(s) missed{% else %}startups{% endif %}
             </p>
             <h2 style="margin:0;font-size:16px;font-weight:700;color:#f8fafc;">{{ section.label }}</h2>
             <p style="margin:4px 0 0 0;font-size:12px;color:#94a3b8;">{{ section.description }}</p>
@@ -87,7 +87,19 @@
       {% for card in section.cards %}
       <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:2px;">
         <tr>
-          <td style="background-color:#ffffff;border-left:4px solid {% if card.is_alert_eligible %}#ef4444{% elif card.reporting_advantage.value == 'pre_3p' %}#22c55e{% elif card.reporting_advantage.value == 'same_day_3p' %}#f59e0b{% else %}#94a3b8{% endif %};padding:20px 24px 20px 20px;">
+          <td style="background-color:{% if section.section.value == 'potential_miss' %}#f9fafb{% else %}#ffffff{% endif %};border-left:4px solid {% if section.section.value == 'potential_miss' %}#9ca3af{% elif card.is_alert_eligible %}#ef4444{% elif card.reporting_advantage.value == 'pre_3p' %}#22c55e{% elif card.reporting_advantage.value == 'same_day_3p' %}#f59e0b{% else %}#94a3b8{% endif %};padding:20px 24px 20px 20px;">
+
+          {% if section.section.value == 'potential_miss' %}
+            {# Simplified miss card #}
+            <span style="font-size:15px;font-weight:700;color:#374151;">{{ card.name }}</span>
+            {% if card.firms %}
+            <span style="font-size:12px;color:#6b7280;margin-left:8px;">via {{ card.firms|join(', ') }}</span>
+            {% endif %}
+            {% if card.evidence_snippets %}
+            <p style="margin:6px 0 0 0;font-size:12px;color:#6b7280;">{{ card.evidence_snippets[0].snippet[:180] }}…</p>
+            <p style="margin:4px 0 0 0;font-size:11px;color:#9ca3af;">Source: {{ card.evidence_snippets[0].source_name }} — no pre-announcement signal detected</p>
+            {% endif %}
+          {% else %}
 
             {# Card header row #}
             <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:10px;">
@@ -199,6 +211,7 @@
               {% endfor %}
             </table>
 
+          {% endif %}{# end potential_miss / full card #}
           </td>
         </tr>
       </table>
