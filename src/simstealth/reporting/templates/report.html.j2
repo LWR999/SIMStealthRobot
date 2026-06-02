@@ -273,16 +273,18 @@
               {% endif %}
             </p>
 
-            {# Abstract excerpt #}
-            {% if paper.abstract %}
-            <p style="margin:0 0 6px 0;font-size:12px;color:#374151;line-height:1.5;">{{ paper.abstract[:280] }}{% if paper.abstract|length >= 280 %}…{% endif %}</p>
+            {# LLM digest summary or abstract fallback #}
+            {% if paper.digest_summary %}
+            <p style="margin:0 0 5px 0;font-size:12px;color:#374151;line-height:1.5;"><strong>Why watch:</strong> {{ paper.digest_summary }}</p>
+            {% elif paper.abstract %}
+            <p style="margin:0 0 5px 0;font-size:12px;color:#374151;line-height:1.5;">{{ paper.abstract[:280] }}{% if paper.abstract|length >= 280 %}…{% endif %}</p>
             {% endif %}
 
-            {# Compute profile + domain #}
+            {# Compute profile + date #}
             <p style="margin:0;font-size:11px;color:#92400e;">
               <strong>Compute:</strong> {{ paper.compute_profile }}
-              &nbsp;&bull;&nbsp;<strong>Domain:</strong> {{ paper.industry_relevance }}
               &nbsp;&bull;&nbsp;<strong>Published:</strong> {{ paper.published_date.strftime('%d %b %Y') }}
+              {% if paper.llm_evaluated %}&nbsp;&bull;&nbsp;<span style="color:#065f46;">&#10003; LLM scored</span>{% endif %}
             </p>
 
           </td>

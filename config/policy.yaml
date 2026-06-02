@@ -8,7 +8,8 @@ schedule:
 recipients:
   - email: "leon.x.rees@gmail.com"
     name: "Leon"
-  # Add more recipients here. All receive the same digest.
+  - email: "leonrees@amazon.co.uk"
+    name: "Leon (Amazon)"
 
 report:
   max_items: 20

@@ -24,3 +24,6 @@ class ScoredPaper:
     aws_alignment: AWSAlignment
     source: str                      # "arxiv" or "semantic_scholar"
     paper_id: str = ""               # arXiv ID or S2 paperId for dedup
+    llm_evaluated: bool = False
+    digest_summary: str = ""         # LLM-generated 3-sentence briefing
+    commercialisation_reasoning: str = ""

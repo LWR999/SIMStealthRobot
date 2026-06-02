@@ -61,7 +61,9 @@ async def fetch_papers(
     lookback_days: int = 180,
     top_n: int = 10,
 ) -> list[ScoredPaper]:
-    """Fetch, filter, and rank papers. Returns top_n by watch_score."""
+    """Fetch, filter, score, and LLM-evaluate papers. Returns top_n by watch_score."""
+    from simstealth.papers.llm_evaluator import evaluate_papers
+
     cutoff = datetime.now(timezone.utc) - timedelta(days=lookback_days)
     api_key = os.getenv("SEMANTIC_SCHOLAR_API_KEY", "")
 
@@ -70,7 +72,7 @@ async def fetch_papers(
 
     arxiv_papers, s2_papers = await asyncio.gather(arxiv_task, s2_task)
 
-    # Deduplicate by paper_id (arXiv ID wins over S2)
+    # Deduplicate by paper_id
     seen: set[str] = set()
     all_papers: list[ScoredPaper] = []
     for p in arxiv_papers + s2_papers:
@@ -79,10 +81,45 @@ async def fetch_papers(
             seen.add(key)
             all_papers.append(p)
 
+    # Pre-filter to top candidates before spending LLM tokens
+    all_papers.sort(key=lambda p: p.watch_score, reverse=True)
+    candidates_for_llm = all_papers[:min(top_n * 3, 30)]
+
+    # LLM evaluation pass (runs synchronously inside thread to avoid blocking)
+    if candidates_for_llm:
+        papers_data = [
+            {
+                "title": p.title,
+                "abstract": p.abstract,
+                "affiliations": p.company_affiliations,
+            }
+            for p in candidates_for_llm
+        ]
+        llm_results = await asyncio.get_event_loop().run_in_executor(
+            None, evaluate_papers, papers_data
+        )
+        for paper, llm in zip(candidates_for_llm, llm_results):
+            if not llm:
+                continue
+            paper.llm_evaluated = True
+            # Override keyword scores with LLM scores
+            intensity_map = {"high": "high", "medium": "medium", "low": "low"}
+            paper.compute_intensity = intensity_map.get(llm.get("compute_intensity", ""), paper.compute_intensity)
+            paper.compute_profile = llm.get("compute_profile", paper.compute_profile)
+            paper.aws_alignment = llm.get("aws_alignment", paper.aws_alignment)
+            paper.industry_relevance = llm.get("commercialisation_reasoning", paper.industry_relevance)[:120]
+            paper.digest_summary = llm.get("digest_summary", "")
+            paper.commercialisation_reasoning = llm.get("commercialisation_reasoning", "")
+            # LLM watch_score replaces keyword score
+            llm_score = float(llm.get("watch_score", paper.watch_score))
+            paper.watch_score = round(llm_score, 3)
+
+    # Re-sort after LLM scoring and return top N
     all_papers.sort(key=lambda p: p.watch_score, reverse=True)
     logger.info(
-        "Papers: %d arXiv + %d S2 → %d after dedup → returning top %d",
-        len(arxiv_papers), len(s2_papers), len(all_papers), top_n,
+        "Papers: %d arXiv + %d S2 → %d after dedup → %d LLM-evaluated → returning top %d",
+        len(arxiv_papers), len(s2_papers), len(all_papers),
+        sum(1 for p in candidates_for_llm if p.llm_evaluated), top_n,
     )
     return all_papers[:top_n]
 

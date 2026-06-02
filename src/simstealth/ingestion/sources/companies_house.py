@@ -65,7 +65,7 @@ class CompaniesHouseAdapter(SourceAdapter):
                 for company in results:
                     snippet = self._build_snippet(company)
                     signals.append(RawSignal(
-                        startup_name=company.get("title", "Unknown"),
+                        startup_name=company.get("company_name") or company.get("title", "Unknown"),
                         snippet=snippet,
                         source_url=f"https://find-and-update.company-information.service.gov.uk/company/{company.get('company_number', '')}",
                         source_class=SourceClass.registry,
@@ -115,7 +115,7 @@ class CompaniesHouseAdapter(SourceAdapter):
         return data.get("items", [])
 
     def _build_snippet(self, company: dict) -> str:
-        name = company.get("title", "Unknown")
+        name = company.get("company_name") or company.get("title", "Unknown")
         number = company.get("company_number", "")
         status = company.get("company_status", "")
         created = company.get("date_of_creation", "")
