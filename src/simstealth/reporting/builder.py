@@ -32,6 +32,7 @@ class StartupCard:
     reporting_advantage: ReportingAdvantage
     section: ReportSection
     intake_draft: dict[str, IntakeField]
+    card_type: str = "company"      # "company" or "founder"
     is_alert_eligible: bool = False
     alert_reason: str = ""
     is_same_day_3p: bool = False
@@ -59,7 +60,9 @@ class ReportContext:
     alert_events: list[AlertEvent]
     has_alerts: bool
     papers: list[ScoredPaper] = field(default_factory=list)
-    reviewed: list[dict] = field(default_factory=list)  # all candidates reviewed this run
+    reviewed: list[dict] = field(default_factory=list)
+    watched_firms: list[str] = field(default_factory=list)
+    show_intake_draft: bool = False
 
 
 def build_report(
@@ -68,26 +71,38 @@ def build_report(
     alert_events: list[AlertEvent],
     papers: list[ScoredPaper] | None = None,
     all_candidates: list[StartupCandidate] | None = None,
+    watched_firms: list[str] | None = None,
+    show_intake_draft: bool = False,
 ) -> ReportContext:
     alert_startup_ids = {str(a.startup.candidate.id) for a in alert_events}
 
-    discovery_cards: list[StartupCard] = []
+    company_cards: list[StartupCard] = []
+    founder_cards: list[StartupCard] = []
     miss_cards: list[StartupCard] = []
 
     for ss in scored:
         card = _build_card(ss, alert_startup_ids)
         if ss.section == ReportSection.potential_miss:
             miss_cards.append(card)
+        elif card.card_type == "founder":
+            founder_cards.append(card)
         else:
-            discovery_cards.append(card)
+            company_cards.append(card)
 
     sections = []
-    if discovery_cards:
+    if company_cards:
         sections.append(ReportSection_(
-            section=ReportSection.overlap,  # section enum reused; label overrides
-            label="Actionable Stealth Discoveries",
-            description="Companies found via pre-announcement sources (Companies House, arXiv, LinkedIn stealth, grants) before any public funding announcement.",
-            cards=discovery_cards,
+            section=ReportSection.uk_vc,
+            label="Companies to Watch",
+            description="Newly incorporated or early-coverage companies found via pre-announcement sources before any public funding announcement.",
+            cards=company_cards,
+        ))
+    if founder_cards:
+        sections.append(ReportSection_(
+            section=ReportSection.research_led,
+            label="Founders to Watch",
+            description="Researchers and founders detected via LinkedIn stealth profiles and academic paper affiliations — likely pre-company or very early stage.",
+            cards=founder_cards,
         ))
     if miss_cards:
         sections.append(ReportSection_(
@@ -109,6 +124,8 @@ def build_report(
         has_alerts=bool(alert_events),
         papers=papers or [],
         reviewed=_build_reviewed(all_candidates or []),
+        watched_firms=watched_firms or [],
+        show_intake_draft=show_intake_draft,
     )
 
 
@@ -190,7 +207,11 @@ def _build_card(ss: ScoredStartup, alert_ids: set[str]) -> StartupCard:
 
     alert_event = next((a for a in [] if str(a.startup.candidate.id) == startup_id), None)
 
-    from simstealth.entity.model import ReportingAdvantage
+    from simstealth.entity.model import ReportingAdvantage, SourceClass
+    # Founder signal: LinkedIn profiles and academic paper affiliations
+    primary_src = candidate.evidence[0].source_class if candidate.evidence else None
+    card_type = "founder" if primary_src in (SourceClass.publication, SourceClass.web) else "company"
+
     return StartupCard(
         name=candidate.name,
         thesis=thesis,
@@ -205,6 +226,7 @@ def _build_card(ss: ScoredStartup, alert_ids: set[str]) -> StartupCard:
         reporting_advantage=ss.reporting_advantage,
         section=ss.section,
         intake_draft=ss.intake_draft,
+        card_type=card_type,
         is_alert_eligible=startup_id in alert_ids,
         is_same_day_3p=ss.reporting_advantage == ReportingAdvantage.same_day_3p,
         llm_used=fv.llm_used,

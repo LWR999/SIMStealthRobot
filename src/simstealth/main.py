@@ -137,7 +137,12 @@ async def run_pipeline(config: AppConfig) -> None:
     logger.info("Papers to watch: %d selected", len(papers))
 
     # ── Build and render report ────────────────────────────────────────────────
-    context = build_report(scored, meta, alert_events, papers, candidates)
+    watched_firms = [f.name for _, f in config.firms.all_firms()]
+    context = build_report(
+        scored, meta, alert_events, papers, candidates,
+        watched_firms=watched_firms,
+        show_intake_draft=config.policy.intake.show_intake_draft,
+    )
     html = render_report(context)
 
     # ── Persist HTML file ──────────────────────────────────────────────────────

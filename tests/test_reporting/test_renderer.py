@@ -79,7 +79,7 @@ async def test_render_contains_intake_draft(demo_config: AppConfig) -> None:
         ranking_mode="balanced", total_candidates=len(candidates),
         total_surfaced=len(scored), overlap_count=0,
     )
-    context = build_report(scored, meta, [])
+    context = build_report(scored, meta, [], show_intake_draft=True)
     html = render_report(context)
 
     assert "AWS Intake Draft" in html

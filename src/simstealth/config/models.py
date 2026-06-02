@@ -125,6 +125,7 @@ class IntakeReadinessThresholds(BaseModel):
 
 class IntakeConfig(BaseModel):
     amazon_alias: str = ""
+    show_intake_draft: bool = True
     readiness_thresholds: IntakeReadinessThresholds = Field(
         default_factory=IntakeReadinessThresholds
     )

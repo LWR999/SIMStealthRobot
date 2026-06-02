@@ -43,6 +43,7 @@ alerts:
 
 intake:
   amazon_alias: "leonrees"
+  show_intake_draft: false
   readiness_thresholds:
     watch_only: 0.30
     report_ready: 0.60
