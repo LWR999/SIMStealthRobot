@@ -278,8 +278,14 @@ class ScoringEngine:
         if best > 0:
             return best
 
-        # CH companies incorporated < 30 days ago are definitionally pre-seed
-        if candidate is not None:
+        # CH companies incorporated < 30 days ago are definitionally pre-seed —
+        # BUT only apply the boost when there's also a theme signal. Without one
+        # we'd surface every generic IT consultancy that registered this month.
+        has_theme_signal = any(
+            kw in text
+            for kw in self.config.themes.all_keywords()
+        )
+        if candidate is not None and has_theme_signal:
             for ev in candidate.evidence:
                 if ev.source_class.value == "registry":
                     created = ev.raw_metadata.get("date_of_creation", "")
@@ -289,7 +295,7 @@ class ScoringEngine:
                             inc_date = date.fromisoformat(created)
                             days_old = (date.today() - inc_date).days
                             if days_old <= 30:
-                                return 0.90  # brand new = pre-seed
+                                return 0.90
                             if days_old <= 90:
                                 return 0.80
                         except ValueError:
