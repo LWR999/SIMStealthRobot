@@ -197,6 +197,7 @@ class ArxivAdapter(SourceAdapter):
             raw_metadata={
                 "arxiv_title": title,
                 "affiliations": company_affiliations,
+                "authors": authors[:5],
             },
         )
 

@@ -33,6 +33,7 @@ class StartupCard:
     section: ReportSection
     intake_draft: dict[str, IntakeField]
     card_type: str = "company"      # "company" or "founder"
+    founder_name: str = ""          # populated for founder cards
     is_alert_eligible: bool = False
     alert_reason: str = ""
     is_same_day_3p: bool = False
@@ -209,8 +210,25 @@ def _build_card(ss: ScoredStartup, alert_ids: set[str]) -> StartupCard:
 
     from simstealth.entity.model import ReportingAdvantage, SourceClass
     # Founder signal: LinkedIn profiles and academic paper affiliations
-    primary_src = candidate.evidence[0].source_class if candidate.evidence else None
+    primary_ev = candidate.evidence[0] if candidate.evidence else None
+    primary_src = primary_ev.source_class if primary_ev else None
     card_type = "founder" if primary_src in (SourceClass.publication, SourceClass.web) else "company"
+
+    # Extract founder name: LinkedIn raw_metadata, or first paper author
+    founder_name = ""
+    for ev in candidate.evidence:
+        fn = ev.raw_metadata.get("founder_name", "")
+        if fn:
+            founder_name = fn
+            break
+    if not founder_name and primary_src == SourceClass.publication:
+        # arXiv/S2: use first author from the snippet if we can parse it
+        # Stored in raw_metadata for S2, or infer from snippet
+        for ev in candidate.evidence:
+            authors = ev.raw_metadata.get("authors", [])
+            if authors:
+                founder_name = authors[0] if isinstance(authors, list) else str(authors)
+                break
 
     return StartupCard(
         name=candidate.name,
@@ -227,6 +245,7 @@ def _build_card(ss: ScoredStartup, alert_ids: set[str]) -> StartupCard:
         section=ss.section,
         intake_draft=ss.intake_draft,
         card_type=card_type,
+        founder_name=founder_name,
         is_alert_eligible=startup_id in alert_ids,
         is_same_day_3p=ss.reporting_advantage == ReportingAdvantage.same_day_3p,
         llm_used=fv.llm_used,

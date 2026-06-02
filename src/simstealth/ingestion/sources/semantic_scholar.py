@@ -216,6 +216,7 @@ class SemanticScholarAdapter(SourceAdapter):
                 "s2_title": title,
                 "company_affiliations": list(dict.fromkeys(company_affiliations)),
                 "pub_date": pub_date,
+                "authors": authors[:5],
             },
         )
 
