@@ -23,12 +23,20 @@ from simstealth.ingestion.base import SourceAdapter
 logger = logging.getLogger(__name__)
 
 # Keywords that suggest a startup announcement in a feed entry
-_SIGNAL_KEYWORDS = [
-    "raises", "raised", "funding", "seed", "series a", "series b",
-    "investment", "investors", "backed", "launches", "launch", "stealth",
-    "spinout", "spin-out", "founded", "startup", "start-up",
-    "announces", "announced", "unveils", "emerges",
+# Funding-announcement keywords: article matched these → already public → same_day_3p
+_FUNDING_KEYWORDS = [
+    "raises", "raised", "funding", "seed round", "series a", "series b",
+    "investment", "investors", "backed", "$", "£", "million",
 ]
+
+# Early-signal keywords: spinouts, stealth, tech launches before a raise → pre_3p eligible
+_EARLY_KEYWORDS = [
+    "stealth", "spinout", "spin-out", "spun out", "founded", "launches",
+    "launch", "unveils", "emerges", "startup", "start-up", "announces",
+]
+
+# Combined for the initial "is this relevant?" gate
+_SIGNAL_KEYWORDS = _FUNDING_KEYWORDS + _EARLY_KEYWORDS
 
 _VISIBILITY_MAP: dict[str, SourceVisibility] = {
     "registry": SourceVisibility.obscure_public,
@@ -116,12 +124,21 @@ class RSSFeedAdapter(SourceAdapter):
         visibility = _VISIBILITY_MAP.get(feed_source.source_class, SourceVisibility.obscure_public)
         snippet = f'{title}. {summary[:300].strip()}'
 
-        # vc_blog posts announce deals that are already public → same_day_3p not pre_3p
+        # Determine reporting_advantage by source class + keyword context:
+        #   portfolio / vc_blog       → same_day_3p (public announcement)
+        #   newsletter + funding kw   → same_day_3p (e.g. "Geordie Raises $30M")
+        #   newsletter + early kw     → pre_3p (spinout, stealth, tech launch)
+        #   publication / grant / web → pre_3p (academic, grants, stealth profiles)
         is_portfolio_source = feed_source.source_class == "portfolio"
-        reporting_advantage = (
-            ReportingAdvantage.same_day_3p if is_portfolio_source else ReportingAdvantage.pre_3p
-        )
-        major_3p = Major3PPresence.same_day if is_portfolio_source else Major3PPresence.none
+        is_newsletter = feed_source.source_class == "newsletter"
+        has_funding_signal = any(kw in combined for kw in _FUNDING_KEYWORDS)
+
+        if is_portfolio_source or (is_newsletter and has_funding_signal):
+            reporting_advantage = ReportingAdvantage.same_day_3p
+            major_3p = Major3PPresence.same_day
+        else:
+            reporting_advantage = ReportingAdvantage.pre_3p
+            major_3p = Major3PPresence.none
 
         raw_metadata: dict = {
             "feed_id": feed_source.id,
