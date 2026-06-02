@@ -146,6 +146,17 @@ class ScoringEngine:
                 if action_score < threshold * 0.8:
                     continue
 
+            # Hard gate: never surface a candidate whose signals all came from
+            # public announcements. Requires at least one genuinely pre-3P evidence
+            # item (Companies House, arXiv, S2, LinkedIn stealth, grants).
+            # Same-day and post-3P only sources = we have no discovery edge.
+            has_genuine_pre_3p = any(
+                e.reporting_advantage.value == "pre_3p"
+                for e in candidate.evidence
+            )
+            if not has_genuine_pre_3p:
+                continue
+
             section = self._classify_section(is_uk_vc, is_research)
             intake_readiness = self._classify_intake_readiness(intake_score)
             reporting_advantage = _best_reporting_advantage(candidate)
