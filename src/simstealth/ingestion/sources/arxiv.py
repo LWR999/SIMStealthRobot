@@ -66,9 +66,17 @@ _EMAIL_RE = re.compile(
     re.IGNORECASE,
 )
 
-# "We at Foo" / "Foo is a startup" patterns in abstracts
+# "We at Foo" / "Foo is a startup" / "Foo Inc" patterns in abstracts
 _INTRO_RE = re.compile(
     r"(?:we\s+at|from|at|introduced\s+by)\s+([A-Z][A-Za-z0-9\s\-\.]{2,30}?)[\s,\.]",
+)
+
+# Affiliation strings that appear in author metadata with company markers
+# Catches "Foo AI, London" or "Bar Robotics Ltd" in the affiliation field
+_AFF_COMPANY_RE = re.compile(
+    r"^([A-Z][A-Za-z0-9][A-Za-z0-9\s\-\.&]{2,35}?)"
+    r"(?:\s*,|\s+(?:Inc|Ltd|LLC|GmbH|SAS|PLC|Corp|AI|Labs?|Technologies?|Robotics?|Systems?))",
+    re.IGNORECASE,
 )
 
 
@@ -80,13 +88,13 @@ class ArxivAdapter(SourceAdapter):
     async def fetch(self, config: AppConfig, client: httpx.AsyncClient) -> list[RawSignal]:
         signals: list[RawSignal] = []
         lookback_days = config.policy.signal_lookback_days
-        search_date = (datetime.now(timezone.utc) - timedelta(days=lookback_days)).strftime("%Y%m%d")
+        cutoff = datetime.now(timezone.utc) - timedelta(days=lookback_days)
 
         for i, category in enumerate(_CATEGORIES):
             if i > 0:
-                await asyncio.sleep(1.5)  # stay well within arXiv rate limits
+                await asyncio.sleep(3.0)  # arXiv recommends ≥3s between requests
             try:
-                entries = await self._query_category(client, category, search_date)
+                entries = await self._query_category(client, category, cutoff)
                 for entry in entries:
                     signal = self._entry_to_signal(entry)
                     if signal:
@@ -98,10 +106,13 @@ class ArxivAdapter(SourceAdapter):
         return signals
 
     async def _query_category(
-        self, client: httpx.AsyncClient, category: str, from_date: str
+        self, client: httpx.AsyncClient, category: str, cutoff: datetime
     ) -> list[ET.Element]:
+        # Do NOT use submittedDate range filter in the query — combining it with
+        # a category filter causes arXiv's search index to 503/timeout consistently.
+        # Instead: fetch recent papers sorted by date, filter post-hoc in Python.
         params = {
-            "search_query": f"cat:{category} AND submittedDate:[{from_date}0000 TO *]",
+            "search_query": f"cat:{category}",
             "start": 0,
             "max_results": 50,
             "sortBy": "submittedDate",
@@ -117,7 +128,19 @@ class ArxivAdapter(SourceAdapter):
                 continue
             resp.raise_for_status()
             root = ET.fromstring(resp.text)
-            return root.findall("atom:entry", _NS)
+            all_entries = root.findall("atom:entry", _NS)
+            # Filter to entries within the lookback window
+            recent = []
+            for entry in all_entries:
+                pub_el = entry.find("atom:published", _NS)
+                if pub_el is not None and pub_el.text:
+                    try:
+                        pub_dt = datetime.fromisoformat(pub_el.text.replace("Z", "+00:00"))
+                        if pub_dt >= cutoff:
+                            recent.append(entry)
+                    except ValueError:
+                        recent.append(entry)
+            return recent
         logger.warning("arXiv %s: gave up after 3 rate-limit retries", category)
         return []
 
@@ -186,6 +209,11 @@ class ArxivAdapter(SourceAdapter):
                 aff = aff_el.text.strip()
                 if _COMPANY_SIGNALS.search(aff) and not _ACADEMIC_SIGNALS.search(aff):
                     affiliations.append(aff)
+                # Also try extracting the company name from "CompanyName, City" format
+                elif not _ACADEMIC_SIGNALS.search(aff):
+                    m = _AFF_COMPANY_RE.match(aff)
+                    if m:
+                        affiliations.append(m.group(1).strip())
         return affiliations
 
     def _affiliations_from_abstract(self, abstract: str) -> list[str]:
