@@ -281,7 +281,27 @@ def _infer_why_now(ss: ScoredStartup) -> str:
         reasons.append("Strong spinout / lab-origin signals")
     if fv.patent_publication_links > 0.6:
         reasons.append("Recent arXiv publication or patent filing")
+
+    # For Companies House-only candidates: surface the specific CH facts
     if not reasons:
-        reasons.append("Newly detected across monitored sources")
+        for ev in candidate.evidence:
+            if ev.source_class.value == "registry":
+                meta = ev.raw_metadata
+                created = meta.get("date_of_creation", "")
+                location = meta.get("location", "")
+                sics = ", ".join(meta.get("sic_codes") or [])
+                parts = []
+                if created:
+                    parts.append(f"Incorporated {created}")
+                if location:
+                    parts.append(f"based in {location}")
+                if sics:
+                    parts.append(f"SIC {sics}")
+                if parts:
+                    reasons.append(" · ".join(parts))
+                break
+
+    if not reasons:
+        reasons.append("First seen in monitored sources")
 
     return "; ".join(reasons)

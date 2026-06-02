@@ -143,8 +143,11 @@ class ScoringEngine:
             is_research = research_score >= threshold
 
             if not is_uk_vc and not is_research:
-                # Still include if action priority is very high (e.g. large seed + T1 firm)
-                if action_score < threshold * 0.8:
+                # Fallback: only include if action priority is very high —
+                # large seed raise + T1 firm association etc. A bare CH
+                # registration generates ~0.30 action_priority from pre_3p
+                # visibility alone, so the bar must be well above that.
+                if action_score < 0.50:
                     continue
 
             # Hard gate: never surface a candidate whose signals all came from
