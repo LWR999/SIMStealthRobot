@@ -143,11 +143,17 @@ class ScoringEngine:
             is_research = research_score >= threshold
 
             if not is_uk_vc and not is_research:
-                # Fallback: only include if action priority is very high —
-                # large seed raise + T1 firm association etc. A bare CH
-                # registration generates ~0.30 action_priority from pre_3p
-                # visibility alone, so the bar must be well above that.
-                if action_score < 0.50:
+                # For CH-only (registry) candidates the fallback must be high:
+                # a bare registration generates ~0.30 action_priority from
+                # pre_3p visibility alone, so 0.50 prevents noise like AEVRA.
+                # Publication/web sources (researchers, LinkedIn founders) use
+                # the original lower bar — they have genuine pre-3P signal even
+                # when their population scores don't reach the threshold.
+                is_registry_only = all(
+                    e.source_class.value == "registry" for e in candidate.evidence
+                )
+                fallback_bar = 0.50 if is_registry_only else 0.28
+                if action_score < fallback_bar:
                     continue
 
             # Hard gate: never surface a candidate whose signals all came from
