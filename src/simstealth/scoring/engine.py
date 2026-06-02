@@ -170,7 +170,7 @@ class ScoringEngine:
                         research_led_score=research_score,
                         action_priority_score=action_score,
                         intake_completeness_score=intake_score,
-                        intake_readiness=intake_readiness,
+                        intake_readiness=IntakeReadiness.watch_only,
                         reporting_advantage=_best_reporting_advantage(candidate),
                         section=ReportSection.potential_miss,
                         intake_draft={},
