@@ -221,6 +221,79 @@
   </tr>
   {% endfor %}
 
+  {# ── Top 10 Research Papers To Watch ── #}
+  {% if ctx.papers %}
+  <tr>
+    <td style="padding:4px 0 2px 0;">
+
+      <table width="100%" cellpadding="0" cellspacing="0">
+        <tr>
+          <td style="background-color:#78350f;padding:14px 32px;border-radius:4px 4px 0 0;">
+            <p style="margin:0 0 2px 0;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#fcd34d;">
+              &#9670; {{ ctx.papers|length }} papers
+            </p>
+            <h2 style="margin:0;font-size:16px;font-weight:700;color:#f8fafc;">Top {{ ctx.papers|length }} Research Papers To Watch</h2>
+            <p style="margin:4px 0 0 0;font-size:12px;color:#d97706;">Compute-intensive AI research with commercialisation signals. No LLM eval yet — keyword-scored. Max 6-month window.</p>
+          </td>
+        </tr>
+      </table>
+
+      {% for paper in ctx.papers %}
+      <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:2px;">
+        <tr>
+          <td style="background-color:#fffbeb;border-left:4px solid {% if paper.compute_intensity == 'high' %}#d97706{% elif paper.compute_intensity == 'medium' %}#f59e0b{% else %}#fcd34d{% endif %};padding:16px 24px 14px 20px;">
+
+            {# Title + badges #}
+            <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:8px;">
+              <tr>
+                <td>
+                  <a href="{{ paper.source_url }}" style="font-size:14px;font-weight:700;color:#0f172a;text-decoration:none;">{{ paper.title }}</a>
+                  &nbsp;
+                  <span style="display:inline-block;background-color:{% if paper.aws_alignment == 'training' %}#7c3aed{% elif paper.aws_alignment == 'inference' %}#1d4ed8{% elif paper.aws_alignment == 'physical_ai' %}#065f46{% elif paper.aws_alignment == 'vertical_ai' %}#9a3412{% else %}#374151{% endif %};color:#fff;font-size:9px;font-weight:700;padding:2px 6px;border-radius:8px;letter-spacing:1px;text-transform:uppercase;">
+                    {{ paper.aws_alignment.replace('_', ' ') }}
+                  </span>
+                  <span style="display:inline-block;background-color:{% if paper.compute_intensity == 'high' %}#b45309{% elif paper.compute_intensity == 'medium' %}#d97706{% else %}#92400e{% endif %};color:#fff;font-size:9px;font-weight:700;padding:2px 6px;border-radius:8px;margin-left:4px;letter-spacing:1px;text-transform:uppercase;">
+                    {{ paper.compute_intensity }} compute
+                  </span>
+                  {% if paper.company_affiliations %}
+                  <span style="display:inline-block;background-color:#064e3b;color:#6ee7b7;font-size:9px;font-weight:700;padding:2px 6px;border-radius:8px;margin-left:4px;letter-spacing:1px;">INDUSTRY AUTHOR</span>
+                  {% endif %}
+                </td>
+                <td style="text-align:right;white-space:nowrap;font-size:11px;color:#92400e;font-weight:700;">
+                  {{ "%.0f"|format(paper.watch_score * 100) }}
+                </td>
+              </tr>
+            </table>
+
+            {# Authors #}
+            <p style="margin:0 0 5px 0;font-size:11px;color:#78350f;">
+              {{ paper.authors[:4]|join(', ') }}{% if paper.authors|length > 4 %} +{{ paper.authors|length - 4 }} more{% endif %}
+              {% if paper.company_affiliations %}
+              &nbsp;&bull;&nbsp;<strong>{{ paper.company_affiliations[0] }}</strong>
+              {% endif %}
+            </p>
+
+            {# Abstract excerpt #}
+            {% if paper.abstract %}
+            <p style="margin:0 0 6px 0;font-size:12px;color:#374151;line-height:1.5;">{{ paper.abstract[:280] }}{% if paper.abstract|length >= 280 %}…{% endif %}</p>
+            {% endif %}
+
+            {# Compute profile + domain #}
+            <p style="margin:0;font-size:11px;color:#92400e;">
+              <strong>Compute:</strong> {{ paper.compute_profile }}
+              &nbsp;&bull;&nbsp;<strong>Domain:</strong> {{ paper.industry_relevance }}
+              &nbsp;&bull;&nbsp;<strong>Published:</strong> {{ paper.published_date.strftime('%d %b %Y') }}
+            </p>
+
+          </td>
+        </tr>
+      </table>
+      {% endfor %}
+
+    </td>
+  </tr>
+  {% endif %}
+
   {# ── Footer ── #}
   <tr>
     <td style="background-color:#0f172a;border-radius:0 0 8px 8px;padding:20px 32px;margin-top:2px;">

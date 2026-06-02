@@ -9,6 +9,7 @@ from pathlib import Path
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
+import httpx
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 from dotenv import load_dotenv
@@ -41,6 +42,7 @@ async def run_pipeline(config: AppConfig) -> None:
         save_report_run,
         update_report_path,
     )
+    from simstealth.papers.ingestor import fetch_papers
     from simstealth.reporting.builder import build_report
     from simstealth.reporting.mailer import send_email
     from simstealth.reporting.renderer import render_alert, render_report
@@ -125,8 +127,17 @@ async def run_pipeline(config: AppConfig) -> None:
         save_report_run(session, meta)
         save_report_entries(session, str(meta.id), scored)
 
+    # ── Research Papers To Watch ───────────────────────────────────────────────
+    async with httpx.AsyncClient(timeout=30.0) as papers_client:
+        papers = await fetch_papers(
+            papers_client,
+            lookback_days=config.policy.papers_lookback_days,
+            top_n=10,
+        )
+    logger.info("Papers to watch: %d selected", len(papers))
+
     # ── Build and render report ────────────────────────────────────────────────
-    context = build_report(scored, meta, alert_events)
+    context = build_report(scored, meta, alert_events, papers)
     html = render_report(context)
 
     # ── Persist HTML file ──────────────────────────────────────────────────────

@@ -13,6 +13,7 @@ from simstealth.entity.model import (
     ScoredStartup,
     RunMetadata,
 )
+from simstealth.papers.model import ScoredPaper
 
 
 @dataclass
@@ -56,58 +57,40 @@ class ReportContext:
     sections: list[ReportSection_]
     alert_events: list[AlertEvent]
     has_alerts: bool
+    papers: list[ScoredPaper] = field(default_factory=list)
 
 
 def build_report(
     scored: list[ScoredStartup],
     meta: RunMetadata,
     alert_events: list[AlertEvent],
+    papers: list[ScoredPaper] | None = None,
 ) -> ReportContext:
     alert_startup_ids = {str(a.startup.candidate.id) for a in alert_events}
 
-    overlap_cards: list[StartupCard] = []
-    uk_vc_cards: list[StartupCard] = []
-    research_cards: list[StartupCard] = []
+    discovery_cards: list[StartupCard] = []
     miss_cards: list[StartupCard] = []
 
     for ss in scored:
         card = _build_card(ss, alert_startup_ids)
         if ss.section == ReportSection.potential_miss:
             miss_cards.append(card)
-        elif ss.section == ReportSection.overlap:
-            overlap_cards.append(card)
-        elif ss.section == ReportSection.uk_vc:
-            uk_vc_cards.append(card)
         else:
-            research_cards.append(card)
+            discovery_cards.append(card)
 
     sections = []
-    if overlap_cards:
+    if discovery_cards:
         sections.append(ReportSection_(
-            section=ReportSection.overlap,
-            label="Overlap / Highest Priority",
-            description="Surfaced by both the UK VC deal-likelihood lens and the research-led lens.",
-            cards=overlap_cards,
-        ))
-    if uk_vc_cards:
-        sections.append(ReportSection_(
-            section=ReportSection.uk_vc,
-            label="UK VC Likely Deals",
-            description="Startups likely to be in scope for tracked VC firms.",
-            cards=uk_vc_cards,
-        ))
-    if research_cards:
-        sections.append(ReportSection_(
-            section=ReportSection.research_led,
-            label="Global Research-Led Opportunities",
-            description="Startups with strong founder-provenance, spinout, or research-commercialisation signals.",
-            cards=research_cards,
+            section=ReportSection.overlap,  # section enum reused; label overrides
+            label="Actionable Stealth Discoveries",
+            description="Companies found via pre-announcement sources (Companies House, arXiv, LinkedIn stealth, grants) before any public funding announcement.",
+            cards=discovery_cards,
         ))
     if miss_cards:
         sections.append(ReportSection_(
             section=ReportSection.potential_miss,
-            label="Potential Misses",
-            description="Deals by tracked firms announced this week where we had no pre-announcement signal. Review to improve coverage.",
+            label="Potential Stealth Misses",
+            description="Deals by tracked firms announced this week where we had no pre-announcement signal. Review to understand coverage gaps.",
             cards=miss_cards,
         ))
 
@@ -121,6 +104,7 @@ def build_report(
         sections=sections,
         alert_events=alert_events,
         has_alerts=bool(alert_events),
+        papers=papers or [],
     )
 
 

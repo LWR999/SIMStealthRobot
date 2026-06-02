@@ -49,5 +49,6 @@ intake:
 
 signal_lookback_days: 7   # RSS / arXiv / S2 / LinkedIn: only ingest signals from the last N days
 ch_lookback_days: 30      # Companies House: longer window — UK companies register weeks before operating
+papers_lookback_days: 180 # Research Papers To Watch: max 6-month window
 
 demo_mode: false   # set true to use mock data only (no live API calls)

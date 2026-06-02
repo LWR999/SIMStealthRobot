@@ -140,6 +140,7 @@ class PolicyConfig(BaseModel):
     intake: IntakeConfig = Field(default_factory=IntakeConfig)
     signal_lookback_days: int = 7
     ch_lookback_days: int = 30
+    papers_lookback_days: int = 180
     demo_mode: bool = False
 
 
