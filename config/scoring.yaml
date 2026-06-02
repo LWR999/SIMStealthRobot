@@ -50,7 +50,7 @@ modes:
     max_items_override: 10
 
   balanced:
-    inclusion_threshold: 0.50
+    inclusion_threshold: 0.35   # pre-3P sources (CH, arXiv, S2) can't get firm_tier_match so cap at ~0.40
     max_items_override: null     # inherits policy.yaml max_items
 
   recall:

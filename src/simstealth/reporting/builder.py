@@ -11,6 +11,7 @@ from simstealth.entity.model import (
     ReportSection,
     ReportingAdvantage,
     ScoredStartup,
+    StartupCandidate,
     RunMetadata,
 )
 from simstealth.papers.model import ScoredPaper
@@ -58,6 +59,7 @@ class ReportContext:
     alert_events: list[AlertEvent]
     has_alerts: bool
     papers: list[ScoredPaper] = field(default_factory=list)
+    reviewed: list[dict] = field(default_factory=list)  # all candidates reviewed this run
 
 
 def build_report(
@@ -65,6 +67,7 @@ def build_report(
     meta: RunMetadata,
     alert_events: list[AlertEvent],
     papers: list[ScoredPaper] | None = None,
+    all_candidates: list[StartupCandidate] | None = None,
 ) -> ReportContext:
     alert_startup_ids = {str(a.startup.candidate.id) for a in alert_events}
 
@@ -105,7 +108,56 @@ def build_report(
         alert_events=alert_events,
         has_alerts=bool(alert_events),
         papers=papers or [],
+        reviewed=_build_reviewed(all_candidates or []),
     )
+
+
+def _build_reviewed(candidates: list[StartupCandidate]) -> list[dict]:
+    """Build compact summary rows for all reviewed candidates."""
+    rows = []
+    for c in candidates:
+        if not c.evidence:
+            continue
+        primary_ev = c.evidence[0]
+
+        # Segment label based on primary evidence source
+        src_class = primary_ev.source_class.value
+        if src_class == "registry":
+            segment = "New UK Co"
+        elif src_class == "publication":
+            segment = "Research"
+        elif src_class == "grant":
+            segment = "Grant"
+        elif src_class == "web":
+            segment = "Founder Signal"
+        elif src_class == "portfolio":
+            segment = "Portfolio"
+        else:
+            segment = "News"
+
+        # Best one-liner description
+        snippet = primary_ev.snippet
+        # Strip boilerplate CH prefix
+        if "is an active" in snippet and "SIC:" in snippet:
+            desc = snippet.split(". SIC:")[0].strip()
+            desc = desc.split("incorporated ")[0].strip().rstrip(",")
+        else:
+            desc = snippet[:100].replace("\n", " ").strip()
+            if len(snippet) > 100:
+                desc += "…"
+
+        rows.append({
+            "name": c.name,
+            "segment": segment,
+            "source": primary_ev.source_name,
+            "desc": desc,
+            "adv": primary_ev.reporting_advantage.value,
+        })
+
+    # Sort: pre_3p first, then by name
+    adv_order = {"pre_3p": 0, "same_day_3p": 1, "post_3p": 2}
+    rows.sort(key=lambda r: (adv_order.get(r["adv"], 3), r["name"]))
+    return rows
 
 
 def _build_card(ss: ScoredStartup, alert_ids: set[str]) -> StartupCard:

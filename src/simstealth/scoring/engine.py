@@ -226,7 +226,7 @@ class ScoringEngine:
         fv.matched_firm_names = [m.firm_name for m in candidate.firm_matches]
 
         fv.geography_match = self._score_geography(candidate)
-        fv.stage_proxy = self._score_stage_proxy(text)
+        fv.stage_proxy = self._score_stage_proxy(text, candidate)
         fv.stealth_signals = self._score_stealth(text)
         fv.theme_relevance_uk_vc = self._score_theme_relevance(text)
 
@@ -270,12 +270,32 @@ class ScoringEngine:
             return 0.4
         return 0.2
 
-    def _score_stage_proxy(self, text: str) -> float:
+    def _score_stage_proxy(self, text: str, candidate: "StartupCandidate | None" = None) -> float:
         best = 0.0
         for keyword, value in _STAGE_KEYWORDS.items():
             if keyword in text:
                 best = max(best, value)
-        return best if best > 0 else 0.3  # Default: assume early stage if unknown
+        if best > 0:
+            return best
+
+        # CH companies incorporated < 30 days ago are definitionally pre-seed
+        if candidate is not None:
+            for ev in candidate.evidence:
+                if ev.source_class.value == "registry":
+                    created = ev.raw_metadata.get("date_of_creation", "")
+                    if created:
+                        try:
+                            from datetime import date
+                            inc_date = date.fromisoformat(created)
+                            days_old = (date.today() - inc_date).days
+                            if days_old <= 30:
+                                return 0.90  # brand new = pre-seed
+                            if days_old <= 90:
+                                return 0.80
+                        except ValueError:
+                            pass
+
+        return 0.3  # Default: assume early stage if unknown
 
     def _score_stealth(self, text: str) -> float:
         hits = sum(1 for kw in _STEALTH_KEYWORDS if kw in text)

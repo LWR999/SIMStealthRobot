@@ -137,7 +137,7 @@ async def run_pipeline(config: AppConfig) -> None:
     logger.info("Papers to watch: %d selected", len(papers))
 
     # ── Build and render report ────────────────────────────────────────────────
-    context = build_report(scored, meta, alert_events, papers)
+    context = build_report(scored, meta, alert_events, papers, candidates)
     html = render_report(context)
 
     # ── Persist HTML file ──────────────────────────────────────────────────────
