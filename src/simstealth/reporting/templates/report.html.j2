@@ -70,7 +70,7 @@
   <tr>
     <td style="background-color:#0f172a;padding:8px 32px 10px 32px;border-top:1px solid #1e293b;">
       <p style="margin:0 0 3px 0;font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#334155;">Tracking {{ ctx.watched_firms|length }} firms</p>
-      <p style="margin:0;font-size:11px;color:#475569;line-height:1.6;">{{ ctx.watched_firms | join(' &bull; ') }}</p>
+      <p style="margin:0;font-size:11px;color:#475569;line-height:1.6;">{{ ctx.watched_firms | join(' · ') }}</p>
     </td>
   </tr>
   {% endif %}
@@ -154,9 +154,16 @@
             <p style="margin:0 0 8px 0;font-size:13px;color:#374151;font-style:italic;">{{ card.thesis }}</p>
 
             {# Why now #}
-            <p style="margin:0 0 12px 0;font-size:13px;color:#0f172a;">
+            <p style="margin:0 0 6px 0;font-size:13px;color:#0f172a;">
               <strong style="color:#6366f1;">Why now:</strong> {{ card.why_now }}
             </p>
+
+            {# Signal sources #}
+            {% if card.signal_sources %}
+            <p style="margin:0 0 12px 0;font-size:11px;color:#64748b;">
+              <strong>Signals:</strong> {{ card.signal_sources | join(' · ') }}
+            </p>
+            {% endif %}
 
             {# Firms #}
             {% if card.firms %}

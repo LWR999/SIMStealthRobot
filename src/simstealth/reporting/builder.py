@@ -34,6 +34,7 @@ class StartupCard:
     intake_draft: dict[str, IntakeField]
     card_type: str = "company"      # "company" or "founder"
     founder_name: str = ""          # populated for founder cards
+    signal_sources: list[str] = field(default_factory=list)  # e.g. ["Companies House (pre_3p)"]
     is_alert_eligible: bool = False
     alert_reason: str = ""
     is_same_day_3p: bool = False
@@ -206,6 +207,18 @@ def _build_card(ss: ScoredStartup, alert_ids: set[str]) -> StartupCard:
 
     firms = list({m.firm_name for m in candidate.firm_matches})
 
+    # Deduplicated source labels e.g. "Companies House (pre_3p)"
+    seen_sources: set[str] = set()
+    signal_sources: list[str] = []
+    for ev in candidate.evidence:
+        adv_label = {"pre_3p": "pre-3P", "same_day_3p": "same-day", "post_3p": "post-3P"}.get(
+            ev.reporting_advantage.value, ev.reporting_advantage.value
+        )
+        label = f"{ev.source_name} ({adv_label})"
+        if label not in seen_sources:
+            seen_sources.add(label)
+            signal_sources.append(label)
+
     alert_event = next((a for a in [] if str(a.startup.candidate.id) == startup_id), None)
 
     from simstealth.entity.model import ReportingAdvantage, SourceClass
@@ -246,6 +259,7 @@ def _build_card(ss: ScoredStartup, alert_ids: set[str]) -> StartupCard:
         intake_draft=ss.intake_draft,
         card_type=card_type,
         founder_name=founder_name,
+        signal_sources=signal_sources,
         is_alert_eligible=startup_id in alert_ids,
         is_same_day_3p=ss.reporting_advantage == ReportingAdvantage.same_day_3p,
         llm_used=fv.llm_used,
